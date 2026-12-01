@@ -1,9 +1,8 @@
 // Sorteio automático dos times quando a lista principal chega ao limite (18).
 // Usa o mesmo algoritmo do botão "Equilibrar" do admin (distributePlayers), agora
-// priorizando a mesma quantidade de mulheres por time. O resultado é enviado aos
-// organizadores (webhook "times_organizadores") para validação e NÃO é gravado nos
-// times da rodada: gravar publicaria os times para todos os jogadores no app antes
-// da aprovação. Roda uma única vez por rodada.
+// priorizando a mesma quantidade de mulheres por time. O resultado é gravado na
+// gestão de equipes e enviado aos organizadores (webhook "times_organizadores") para
+// validação. Roda uma única vez por rodada.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { DEFAULT_WEIGHTS, distributePlayers, type DistributionPlayer, type SkillWeights } from "./skills";
 import { sendTeams } from "./n8n-webhooks.server";
@@ -57,6 +56,25 @@ export async function autoDrawTeams(eventId: string, starters: Starter[], mainLi
       numero: i + 1,
       jogadores: players.filter((p) => result.assign[p.id] === i + 1).map((p) => ({ nome: p.name })),
     }));
+
+    // Grava os times na gestão de equipes (admin vê/ajusta/aprova lá). Sem notificar jogadores.
+    const { error: delErr } = await supabaseAdmin.from("teams").delete().eq("event_id", eventId);
+    if (delErr) throw delErr;
+    for (let n = 1; n <= TEAM_COUNT; n++) {
+      const { data: team, error: teamErr } = await supabaseAdmin
+        .from("teams")
+        .insert({ event_id: eventId, team_number: n })
+        .select("id")
+        .single();
+      if (teamErr || !team) throw teamErr ?? new Error("Falha ao criar time");
+      const members = players
+        .filter((p) => result.assign[p.id] === n)
+        .map((p) => ({ team_id: team.id, registration_id: p.id }));
+      if (members.length > 0) {
+        const { error: memErr } = await supabaseAdmin.from("team_members").insert(members);
+        if (memErr) throw memErr;
+      }
+    }
 
     await sendTeams({ target: "organizadores", eventId, teams });
 
