@@ -27,7 +27,7 @@ import {
 } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { LogOut, CalendarX2 } from "lucide-react";
 import { confirmDiscardUnsaved } from "@/lib/unsaved-guard";
 
 
@@ -49,7 +49,8 @@ const AdminPriorityTab = lazy(() => import("@/components/admin-priority-tab").th
 
 const ListTab = lazy(() => import("./tabs/ListTab").then(m => ({ default: m.ListTab })));
 const TeamsTab = lazy(() => import("./tabs/TeamsTab").then(m => ({ default: m.TeamsTab })));
-const IncidentsTab = lazy(() => import("./tabs/IncidentsTab").then(m => ({ default: m.IncidentsTab })));
+const IncidentsTab = lazy(() => import("./tabs/IncidentsTab").then(m => ({ default: m.IncidentsTab })));
+const BlocksTab = lazy(() => import("./tabs/BlocksTab").then(m => ({ default: m.BlocksTab })));
 const FundParticipantsTab = lazy(() => import("./tabs/FundParticipantsTab").then(m => ({ default: m.FundParticipantsTab })));
 const SettingsTab = lazy(() => import("./tabs/SettingsTab").then(m => ({ default: m.SettingsTab })));
 const WithdrawalsTab = lazy(() => import("./tabs/WithdrawalsTab").then(m => ({ default: m.WithdrawalsTab })));
@@ -297,6 +298,10 @@ function AdminPanel() {
                     <AlertCircle className="w-3.5 h-3.5" />
                     Ocorrências
                   </TabsTrigger>
+                  <TabsTrigger value="blocks" className="bg-transparent border-b-2 border-transparent data-[state=active]:bg-pink-50 dark:data-[state=active]:bg-transparent data-[state=active]:border-pink-600 dark:data-[state=active]:border-brand-gold rounded-none px-3 text-[10px] md:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-brand-silver data-[state=active]:text-pink-600 dark:data-[state=active]:text-brand-gold flex items-center gap-1.5 transition-all">
+                    <CalendarX2 className="w-3.5 h-3.5" />
+                    Bloqueios
+                  </TabsTrigger>
                   <TabsTrigger value="teams" className="bg-transparent border-b-2 border-transparent data-[state=active]:bg-pink-50 dark:data-[state=active]:bg-transparent data-[state=active]:border-pink-600 dark:data-[state=active]:border-brand-gold rounded-none px-3 text-[10px] md:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-brand-silver data-[state=active]:text-pink-600 dark:data-[state=active]:text-brand-gold flex items-center gap-1.5 transition-all">
                     <Users2 className="w-3.5 h-3.5" />
                     Times
@@ -325,6 +330,11 @@ function AdminPanel() {
                   <TabsContent value="incidents">
                     <Suspense fallback={<div className="p-8 text-center text-brand-silver/50 Oswald uppercase text-xs">Carregando ocorrências...</div>}>
                       <IncidentsTab />
+                    </Suspense>
+                  </TabsContent>
+                  <TabsContent value="blocks">
+                    <Suspense fallback={<div className="p-8 text-center text-brand-silver/50 Oswald uppercase text-xs">Carregando bloqueios...</div>}>
+                      <BlocksTab />
                     </Suspense>
                   </TabsContent>
                   <TabsContent value="teams">
