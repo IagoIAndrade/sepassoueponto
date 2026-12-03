@@ -1,5 +1,5 @@
 import { RegistrationResult } from "./players-signup.types";
-import { normalizePhone } from "./utils";
+import { normalizePhone, isForeignPhone, isValidForeignPhone } from "./utils";
 
 type SignupInput = {
   firstName: string;
@@ -39,7 +39,16 @@ export async function processPlayerSignup(formData: FormData): Promise<Registrat
   if (!input.firstName || input.firstName.length < 2) {
     return { success: false, stage: "validation", userMessage: "Nome inválido (mínimo 2 letras)." };
   }
-  if (input.phone.length !== 11) {
+  if (isForeignPhone(input.phone)) {
+    if (!isValidForeignPhone(input.phone)) {
+      return {
+        success: false,
+        stage: "validation",
+        code: "INVALID_PHONE",
+        userMessage: "Número estrangeiro inválido. Informe o código do país + número (8 a 15 dígitos)."
+      };
+    }
+  } else if (input.phone.length !== 11) {
     return { 
       success: false, 
       stage: "validation", 

@@ -242,6 +242,8 @@ export async function notifyWithdrawal(registrationId: string | null | undefined
 
     // Telefone (login) do jogador para o n8n avisá-lo em privado.
     const toPhone = (raw: string | null | undefined) => {
+      // Estrangeiro (+DDI...): já inclui o código do país, não prefixar 55.
+      if ((raw ?? "").startsWith("+")) return (raw as string).replace(/\D/g, "") || null;
       const d = (raw ?? "").replace(/D/g, "");
       return d && !d.startsWith("GUEST") ? (d.startsWith("55") ? d : `55${d}`) : null;
     };

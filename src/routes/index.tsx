@@ -2478,12 +2478,38 @@ function AuthDialog({
   const [tab, setTab] = useState<"login" | "signup">("login");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [foreign, setForeign] = useState(false);
   const [pin, setPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
+  const foreignDigits = phone.replace(/\D/g, "");
+  // Estrangeiro é enviado como "+<DDI><número>"; nacional segue exatamente como antes (só dígitos).
+  const foreignPhone = `+${foreignDigits}`;
+  const foreignPhoneValid = /^\+[1-9]\d{7,14}$/.test(foreignPhone);
+  const phoneField = (
+    <>
+      <Input
+        type="tel"
+        inputMode="tel"
+        value={phone}
+        onChange={(e) => setPhone(foreign ? e.target.value.replace(/[^\d\s()-]/g, "") : e.target.value)}
+        placeholder={foreign ? "Ex: 351912345678 (DDI + número)" : "Ex: 85999999999"}
+        className="h-11 bg-[#181a22] border-[#2a2d3a] text-white placeholder:text-zinc-600 rounded-xl focus-visible:ring-[#ff2d78]"
+      />
+      <label className="flex items-center gap-2 pt-1 text-xs text-zinc-400 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={foreign}
+          onChange={(e) => { setForeign(e.target.checked); setPhone(""); }}
+          className="h-3.5 w-3.5 accent-[#ff2d78]"
+        />
+        Número estrangeiro (informe o código do país, sem o +)
+      </label>
+    </>
+  );
   const [needsPinReset, setNeedsPinReset] = useState(false);
   const [newPin, setNewPin] = useState("");
   const [newPin2, setNewPin2] = useState("");
@@ -2491,6 +2517,7 @@ function AuthDialog({
   const reset = () => {
     setFullName("");
     setPhone("");
+    setForeign(false);
     setPin("");
     setConfirmPin("");
     setShowPin(false);
@@ -2504,9 +2531,9 @@ function AuthDialog({
 
   const submitLogin = async () => {
     if (loading) return;
-    const cleanedPhone = phone.replace(/\D/g, "");
-    if (cleanedPhone.length < 10) {
-      toast.error("Informe o WhatsApp com DDD (mínimo 10 dígitos).");
+    const cleanedPhone = foreign ? foreignPhone : phone.replace(/\D/g, "");
+    if (foreign ? !foreignPhoneValid : cleanedPhone.length < 10) {
+      toast.error(foreign ? "Informe o código do país + número (8 a 15 dígitos)." : "Informe o WhatsApp com DDD (mínimo 10 dígitos).");
       return;
     }
     if (pin.length < 4) {
@@ -2538,7 +2565,7 @@ function AuthDialog({
     if (newPin.length < 4 || newPin !== newPin2 || newPin === pin) return;
     setLoading(true);
     try {
-      const res = await resetPinFn({ data: { phone: phone.replace(/\D/g, ""), current_pin: pin, new_pin: newPin, remember } });
+      const res = await resetPinFn({ data: { phone: foreign ? foreignPhone : phone.replace(/\D/g, ""), current_pin: pin, new_pin: newPin, remember } });
       if (!(res as any)?.ok) throw new Error("invalid_credentials");
       reset();
       await onSuccess("login");
@@ -2607,14 +2634,16 @@ function AuthDialog({
     const firstName = nameParts[0] || "";
     const lastName = nameParts.slice(1).join(" ");
 
-    let cleanedPhone = phone.replace(/\D/g, "");
-    if (cleanedPhone.length < 10 || cleanedPhone.length > 11) {
-      const msg = "Informe seu WhatsApp com DDD (10 ou 11 dígitos).";
+    let cleanedPhone = foreign ? foreignPhone : phone.replace(/\D/g, "");
+    if (foreign ? !foreignPhoneValid : (cleanedPhone.length < 10 || cleanedPhone.length > 11)) {
+      const msg = foreign
+        ? "Informe o código do país + número (8 a 15 dígitos)."
+        : "Informe seu WhatsApp com DDD (10 ou 11 dígitos).";
       setSignupErrorMessage(msg);
       toast.error(msg);
       return;
     }
-    if (cleanedPhone.length === 10) {
+    if (!foreign && cleanedPhone.length === 10) {
       const ddd = cleanedPhone.slice(0, 2);
       const rest = cleanedPhone.slice(2);
       cleanedPhone = `${ddd}9${rest}`;
@@ -2750,15 +2779,8 @@ function AuthDialog({
               ) : (
               <>
               <div className="space-y-1.5">
-                <Label className="text-[10px] Oswald uppercase font-black tracking-wider text-zinc-400">WhatsApp (com DDD)</Label>
-                <Input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Ex: 85999999999"
-                  className="h-11 bg-[#181a22] border-[#2a2d3a] text-white placeholder:text-zinc-600 rounded-xl focus-visible:ring-[#ff2d78]"
-                  autoFocus
-                />
+                <Label className="text-[10px] Oswald uppercase font-black tracking-wider text-zinc-400">WhatsApp {foreign ? "(com código do país)" : "(com DDD)"}</Label>
+                {phoneField}
               </div>
 
               <div className="space-y-1.5">
@@ -2801,7 +2823,7 @@ function AuthDialog({
 
               <Button
                 onClick={submitLogin}
-                disabled={loading || phone.length < 8 || pin.length < 4}
+                disabled={loading || phone.length < 8 || pin.length < 4 || (foreign && !foreignPhoneValid)}
                 className="w-full h-11 bg-[#ff2d78] text-white font-black Oswald uppercase tracking-wider hover:bg-[#ff2d78]/90 shadow-lg shadow-[#ff2d78]/25 rounded-xl mt-2 active:scale-[0.98] transition-all"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <LogIn className="w-4 h-4 mr-2" />}
@@ -2888,14 +2910,8 @@ function AuthDialog({
               </div>
 
               <div className="space-y-1.5 text-left">
-                <Label className="text-[10px] Oswald uppercase font-black tracking-wider text-zinc-400">WhatsApp (com DDD)</Label>
-                <Input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Ex: 85999999999"
-                  className="h-11 bg-[#181a22] border-[#2a2d3a] text-white placeholder:text-zinc-600 rounded-xl focus-visible:ring-[#ff2d78]"
-                />
+                <Label className="text-[10px] Oswald uppercase font-black tracking-wider text-zinc-400">WhatsApp {foreign ? "(com código do país)" : "(com DDD)"}</Label>
+                {phoneField}
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-left">
@@ -2965,7 +2981,7 @@ function AuthDialog({
 
               <Button
                 onClick={submitSignup}
-                disabled={loading || fullName.trim().length < 3 || phone.replace(/\D/g, "").length < 10 || pin.length !== 4 || pin !== confirmPin}
+                disabled={loading || fullName.trim().length < 3 || (foreign ? !foreignPhoneValid : phone.replace(/\D/g, "").length < 10) || pin.length !== 4 || pin !== confirmPin}
                 className="w-full h-11 bg-[#ff2d78] text-white font-black Oswald uppercase tracking-wider hover:bg-[#ff2d78]/90 shadow-lg shadow-[#ff2d78]/25 rounded-xl mt-2 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}

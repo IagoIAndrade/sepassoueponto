@@ -28,7 +28,8 @@ import { PlayerDrawer } from "./PlayerDrawer";
 
 function formatPhoneForDisplay(phone?: string | null) {
   if (!phone) return "—";
-  const p = phone.replace(/\D/g, "");
+  if (phone.startsWith("+")) return phone;
+  const p =phone.replace(/\D/g, "");
   if (p.length === 11) {
     return `(${p.substring(0,2)}) ${p.substring(2,7)}-${p.substring(7)}`;
   }

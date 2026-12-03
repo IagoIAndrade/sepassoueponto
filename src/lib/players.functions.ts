@@ -188,7 +188,8 @@ export const player_signup = createServerFn({ method: "POST" })
     }
 
     const phoneNorm = normalizePhone(data.phone);
-    if (phoneNorm.length < 10 || phoneNorm.length > 11) {
+    const foreignOk = /^\+[1-9]\d{7,14}$/.test(phoneNorm);
+    if (!foreignOk && (phoneNorm.startsWith("+") || phoneNorm.length < 10 || phoneNorm.length > 11)) {
       throw new Error("invalid_phone");
     }
 
