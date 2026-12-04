@@ -1,5 +1,5 @@
 import { classifyRegistrations, formatRegistrationDateTime, getRegistrationSituation } from "@/lib/registration-classification";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useRef, useEffect, useMemo } from "react";
@@ -106,6 +106,8 @@ import { PwaInstallCard } from "@/components/PwaInstallCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PushSettingsDialog } from "@/components/PushSettingsDialog";
 import { ProfileDialog, SelfRatingDialog } from "@/components/PlayerProfileMenu";
+import { get_my_admin_access, player_enter_admin } from "@/lib/player-admin.functions";
+import { signOutPlayerAdminSession, startPlayerAdminSession } from "@/lib/player-admin-client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -241,6 +243,7 @@ const GROUP_STORAGE_KEY = "spp:selected-group";
 function Index() {
   const qc = useQueryClient();
   const getEvent = useServerFn(get_current_event_full);
+  const navigate = useNavigate();
   const getMe = useServerFn(get_current_player);
   const getAccessesFn = useServerFn(get_my_group_accesses);
   const requestAccessFn = useServerFn(player_request_group_access);
@@ -370,6 +373,34 @@ function Index() {
   }, []); 
 
   const isAdmin = isAdminSupabase || isPlayerAdmin;
+
+  // Jogador liberado em player_admin_access entra no painel com a própria conta.
+  const getMyAdminAccess = useServerFn(get_my_admin_access);
+  const enterAdminAsPlayer = useServerFn(player_enter_admin);
+  const adminAccessQ = useQuery({
+    queryKey: ["my-admin-access", (me as any)?.id ?? null],
+    queryFn: () => getMyAdminAccess(),
+    enabled: !!me,
+    staleTime: 5 * 60_000,
+  });
+  const canEnterAdminAsPlayer = !!me && !!adminAccessQ.data?.can_access_admin;
+  const [enteringAdmin, setEnteringAdmin] = useState(false);
+  const goToAdminPanel = async () => {
+    if (isAdminSupabase) {
+      navigate({ to: "/admin" });
+      return;
+    }
+    setEnteringAdmin(true);
+    try {
+      const { token_hash } = await enterAdminAsPlayer();
+      await startPlayerAdminSession(token_hash);
+      navigate({ to: "/admin" });
+    } catch (e) {
+      toast.error(friendlyError(e));
+    } finally {
+      setEnteringAdmin(false);
+    }
+  };
 
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -1315,6 +1346,8 @@ function Index() {
   const handleLogout = async () => {
     try {
       await logout();
+      // Se o jogador abriu o painel admin pela conta dele, encerra esse acesso também.
+      await signOutPlayerAdminSession().catch(() => {});
       qc.setQueryData(["me"], { player: null, session_expired: false });
       qc.removeQueries({ queryKey: ["my-regs"] });
       qc.removeQueries({ queryKey: ["my-fund-status"] });
@@ -1576,15 +1609,19 @@ function Index() {
                             </Button>
                           )}
 
-                          {isAdmin && !me && (
-                            <Link
-                              to="/admin"
-                              className="flex items-center gap-3 w-full px-3 h-10 text-[11px] font-bold uppercase tracking-wider Oswald hover:bg-[#1a1b24] text-[#ff2d78] rounded-lg transition-colors"
-                              onClick={() => setProfileOpen(false)}
+                          {(canEnterAdminAsPlayer || (isAdmin && !me)) && (
+                            <button
+                              type="button"
+                              disabled={enteringAdmin}
+                              className="flex items-center gap-3 w-full px-3 h-10 text-[11px] font-bold uppercase tracking-wider Oswald hover:bg-[#1a1b24] text-[#ff2d78] rounded-lg transition-colors disabled:opacity-60"
+                              onClick={() => {
+                                setProfileOpen(false);
+                                goToAdminPanel();
+                              }}
                             >
-                              <ShieldAlert size={14} />
-                              {isAdminSupabase ? "Painel Admin" : "Acessar Painel"}
-                            </Link>
+                              {enteringAdmin ? <Loader2 size={14} className="animate-spin" /> : <ShieldAlert size={14} />}
+                              Painel Admin
+                            </button>
                           )}
                           
                           <Button 
