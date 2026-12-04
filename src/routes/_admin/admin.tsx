@@ -29,6 +29,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "@tanstack/react-router";
 import { LogOut, CalendarX2 } from "lucide-react";
 import { confirmDiscardUnsaved } from "@/lib/unsaved-guard";
+import { isPlayerAdminSession } from "@/lib/player-admin-client";
 
 
 import { Button } from "@/components/ui/button";
@@ -104,9 +105,12 @@ function AdminPanel() {
     { value: "frequencia", label: "Frequência", short: "Frequência", icon: History },
   ];
 
+  // Quem entrou pela conta de jogador volta para o app; admin por e-mail volta ao login.
   const handleSignOut = async () => {
+    const { data } = await supabase.auth.getSession();
+    const fromPlayer = isPlayerAdminSession(data.session);
     await supabase.auth.signOut();
-    window.location.href = "/admin/login";
+    window.location.href = fromPlayer ? "/" : "/admin/login";
   };
 
   const guardGroupChange = (e: SyntheticEvent) => {

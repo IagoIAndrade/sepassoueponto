@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { check_admin } from "@/lib/admin.functions";
+import { get_my_admin_access, player_enter_admin } from "@/lib/player-admin.functions";
+import { startPlayerAdminSession } from "@/lib/player-admin-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,6 +32,30 @@ function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const getMyAdminAccess = useServerFn(get_my_admin_access);
+  const enterAsPlayer = useServerFn(player_enter_admin);
+  const [canEnterAsPlayer, setCanEnterAsPlayer] = useState(false);
+  const [playerLoading, setPlayerLoading] = useState(false);
+
+  // Jogador liberado e logado no app: oferece entrar com a conta de jogador.
+  useEffect(() => {
+    getMyAdminAccess()
+      .then((r) => setCanEnterAsPlayer(!!r.can_access_admin))
+      .catch(() => setCanEnterAsPlayer(false));
+  }, [getMyAdminAccess]);
+
+  async function onEnterAsPlayer() {
+    setPlayerLoading(true);
+    try {
+      const { token_hash } = await enterAsPlayer();
+      await startPlayerAdminSession(token_hash);
+      navigate({ to: "/admin", replace: true });
+    } catch (err: any) {
+      toast.error(err?.message || "Não foi possível entrar no painel.");
+    } finally {
+      setPlayerLoading(false);
+    }
+  }
 
   useEffect(() => {
     // Se já estiver logado como admin, redireciona
@@ -115,6 +141,16 @@ function AdminLogin() {
             Apenas administradores autorizados.
           </p>
         </div>
+        {canEnterAsPlayer && (
+          <div className="space-y-3">
+            <Button type="button" className="w-full h-11" onClick={onEnterAsPlayer} disabled={playerLoading}>
+              {playerLoading ? "Entrando..." : "Entrar com minha conta de jogador"}
+            </Button>
+            <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <span className="h-px flex-1 bg-brand-border" /> ou com e-mail <span className="h-px flex-1 bg-brand-border" />
+            </div>
+          </div>
+        )}
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="email">E-mail</Label>
