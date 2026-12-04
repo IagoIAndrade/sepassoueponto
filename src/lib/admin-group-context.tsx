@@ -80,7 +80,7 @@ export function AdminGroupSelector() {
     <div
       role="tablist"
       aria-label="Turma"
-      className="grid grid-cols-4 gap-1 rounded-[10px] border border-brand-border bg-brand-background p-1 h-[42px] items-center"
+      className="flex w-full gap-1 rounded-[10px] border border-slate-200 dark:border-brand-border bg-white dark:bg-brand-background p-1 h-11 md:h-[42px] items-stretch overflow-x-auto no-scrollbar"
     >
       {groups.map((g) => {
         const isActive = g.id === groupId;
@@ -95,15 +95,17 @@ export function AdminGroupSelector() {
               if (!confirmDiscardUnsaved("Você está trocando de turma.")) return;
               setGroupId(g.id);
             }}
-            className={`rounded-[8px] h-full px-2 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-all sm:text-xs flex items-center justify-center ${
+            className={`flex-1 md:flex-none min-w-[88px] rounded-[8px] px-3 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap transition-all sm:text-xs flex items-center justify-center ${
               isActive
                 ? "bg-brand-gold text-brand-blue shadow-[0_0_15px_rgba(245,183,0,0.15)] ring-1 ring-brand-gold/50"
-                : "text-brand-silver hover:bg-white/5 hover:text-brand-white"
+                : "text-slate-500 dark:text-brand-silver hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-brand-white"
             }`}
           >
-            <span className="sm:hidden">{g.name.split('-')[0].trim()}</span>
-            <span className="hidden sm:inline">{g.name}</span>
-            {g.active ? "" : " (inativa)"}
+            <span className="truncate">
+              <span className="sm:hidden">{g.name.split('-')[0].trim()}</span>
+              <span className="hidden sm:inline">{g.name}</span>
+              {g.active ? "" : " (inativa)"}
+            </span>
           </button>
         );
       })}

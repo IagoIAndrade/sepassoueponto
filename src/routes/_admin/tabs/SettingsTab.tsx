@@ -253,15 +253,15 @@ export function SettingsTab() {
 
 
   return (
-    <div className="space-y-6 pb-20 max-w-3xl mx-auto">
-      <div className="sticky top-[116px] md:top-[124px] z-30 bg-slate-50 dark:bg-[#020B1B] py-4 border-b border-slate-200 dark:border-brand-border/30 -mx-4 px-4 sm:mx-0 sm:px-0">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-brand-white flex items-center gap-2">
+    <div className="space-y-6 pb-6 md:pb-20 max-w-3xl mx-auto">
+      <div className="sticky top-11 md:top-[124px] z-30 bg-slate-50 dark:bg-[#020B1B] py-3 md:py-4 border-b border-slate-200 dark:border-brand-border/30 -mx-3 px-3 sm:mx-0 sm:px-0">
+        <div className="flex flex-row items-center justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-brand-white flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-pink-600 dark:bg-brand-gold animate-pulse" />
               Turma: {editingGroupName}
             </h3>
-            <p className="text-sm text-slate-600 dark:text-brand-silver/80 mt-1">
+            <p className="hidden sm:block text-sm text-slate-600 dark:text-brand-silver/80 mt-1">
               Mudanças afetam apenas esta turma, aplicando-se imediatamente.
             </p>
           </div>
@@ -270,7 +270,7 @@ export function SettingsTab() {
             onClick={handleSave} 
             disabled={isSaving || !hasChanges}
             className={cn(
-              "h-10 text-sm px-6 transition-all rounded-lg shadow-lg shrink-0 w-full sm:w-auto",
+              "h-10 text-sm px-4 sm:px-6 transition-all rounded-lg shadow-lg shrink-0 w-auto",
               hasChanges 
                 ? "bg-brand-gold text-brand-blue font-bold hover:scale-105 active:scale-95" 
                 : "bg-slate-200 dark:bg-brand-surface border border-slate-300 dark:border-brand-border text-slate-500 dark:text-brand-silver/50 opacity-70 cursor-not-allowed"
@@ -279,7 +279,7 @@ export function SettingsTab() {
             {isSaving ? "Salvando..." : (
               <div className="flex items-center gap-2">
                 <Save className="w-4 h-4" />
-                <span>{hasChanges ? "Salvar alterações" : "Salvo"}</span>
+                <span>{hasChanges ? <>Salvar<span className="hidden sm:inline"> alterações</span></> : "Salvo"}</span>
               </div>
             )}
           </Button>

@@ -290,7 +290,7 @@ export const ApprovalsTab = () => {
               <ActionMenu p={p} onAction={(action: any) => handleBulkAction(p, action)} />
             </div>
 
-            <div className="p-4 space-y-3">
+            <div className="p-3 sm:p-4 space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { key: 'tuesday', name: 'Terça', id: groups?.tuesday },
@@ -333,12 +333,16 @@ export const ApprovalsTab = () => {
                           )}
                         />
                         {isPending && day.id && (
-                          <div 
+                          <button
+                            type="button"
+                            aria-label={`Recusar acesso de ${p.name} na ${day.name}`}
                             onClick={() => setIsRejecting({ open: true, player: p, group: { id: day.id!, name: day.name }, reason: "" })}
-                            className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full p-0.5 cursor-pointer hover:bg-red-600 shadow-lg"
+                            className="absolute -top-3 -right-3 p-1.5 cursor-pointer"
                           >
-                            <X className="w-2.5 h-2.5" />
-                          </div>
+                            <span className="block bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600 shadow-lg">
+                              <X className="w-3 h-3" />
+                            </span>
+                          </button>
                         )}
                       </div>
                       {getStatusBadge(dayData?.status)}

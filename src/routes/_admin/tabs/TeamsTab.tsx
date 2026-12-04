@@ -513,13 +513,13 @@ export function TeamsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-background/40 p-5 rounded-2xl border border-slate-200 dark:border-brand-border/50 shadow-sm dark:shadow-xl backdrop-blur-sm">
+      <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 bg-white dark:bg-background/40 p-4 md:p-5 rounded-2xl border border-slate-200 dark:border-brand-border/50 shadow-sm dark:shadow-xl backdrop-blur-sm">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-brand-white uppercase Oswald tracking-tight flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-brand-white uppercase Oswald tracking-tight flex flex-wrap items-center gap-x-2 gap-y-1 leading-tight">
               <Users className="w-6 h-6 text-brand-gold" />
-              Gestão de <span className="text-brand-gold">Equipes</span>
-              <span className="text-[10px] text-brand-silver/50 ml-2 border-l border-brand-border/50 pl-2">
+              <span>Gestão de <span className="text-brand-gold">Equipes</span></span>
+              <span className="basis-full md:basis-auto text-[10px] text-slate-500 dark:text-brand-silver/50 md:ml-2 md:border-l border-brand-border/50 md:pl-2">
                 Turma: {((event?.settings as any)?.group?.name || "TURMA").toUpperCase()}
               </span>
             </h3>
@@ -546,25 +546,25 @@ export function TeamsTab() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200 dark:border-white/5 flex gap-1">
+        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center gap-2">
+          <div className="bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200 dark:border-white/5 grid grid-cols-2 md:flex gap-1">
             <Button 
               size="sm" variant="ghost" onClick={() => handleDistribute("balanced")} 
               disabled={isLoading || (availablePlayers.length === 0 && teams.flatMap(t => t.players).length === 0)}
-              className="h-9 px-3 text-[10px] text-pink-600 dark:text-brand-gold hover:text-pink-600 dark:hover:text-brand-gold hover:bg-pink-50 dark:hover:bg-brand-gold/10 font-bold Oswald uppercase flex items-center gap-1.5 transition-all active:scale-95"
+              className="h-10 md:h-9 px-3 text-[10px] text-pink-600 dark:text-brand-gold hover:text-pink-600 dark:hover:text-brand-gold hover:bg-pink-50 dark:hover:bg-brand-gold/10 font-bold Oswald uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95"
             >
               <Zap className="w-3.5 h-3.5" /> Equilibrar
             </Button>
             <Button 
               size="sm" variant="ghost" onClick={() => handleDistribute("random")} 
               disabled={isLoading || (availablePlayers.length === 0 && teams.flatMap(t => t.players).length === 0)}
-              className="h-9 px-3 text-[10px] text-slate-500 dark:text-brand-silver hover:text-slate-900 dark:hover:text-brand-white hover:bg-slate-200 dark:hover:bg-white/5 font-bold Oswald uppercase flex items-center gap-1.5 transition-all active:scale-95"
+              className="h-10 md:h-9 px-3 text-[10px] text-slate-500 dark:text-brand-silver hover:text-slate-900 dark:hover:text-brand-white hover:bg-slate-200 dark:hover:bg-white/5 font-bold Oswald uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95"
             >
               <Shuffle className="w-3.5 h-3.5" /> Aleatório
             </Button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 [&>button]:h-10 md:[&>button]:h-9 [&>button:not(:last-child)]:flex-1 md:[&>button:not(:last-child)]:flex-none [&>button]:justify-center">
             {lastState && (
               <Button 
                 size="sm" onClick={undo} variant="outline" 
@@ -593,7 +593,7 @@ export function TeamsTab() {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="ghost" className="h-9 w-9 p-0 text-brand-silver hover:bg-white/5 border border-brand-border/50">
+                <Button size="sm" variant="ghost" aria-label="Mais ações" className="h-10 w-10 md:h-9 md:w-9 p-0 shrink-0 text-brand-silver hover:bg-white/5 border border-brand-border/50">
                   <MoreVertical className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -756,9 +756,9 @@ export function TeamsTab() {
                     </div>
                   )}
 
-                  <div className="p-2 min-h-[300px]">
+                  <div className="p-2 md:min-h-[300px]">
                     <SortableContext id={`team-${team.team_number}`} items={team.players.map(p => p.id)} strategy={verticalListSortingStrategy}>
-                      <div id={`team-${team.team_number}`} className="space-y-1 min-h-[250px]">
+                      <div id={`team-${team.team_number}`} className="space-y-1 min-h-[96px] md:min-h-[250px]">
                         {team.players.map((player) => (
                           <PlayerRow 
                             key={player.id} 
@@ -773,7 +773,7 @@ export function TeamsTab() {
                           />
                         ))}
                         {team.players.length === 0 && (
-                          <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed border-slate-300 dark:border-brand-border/10 rounded opacity-50 dark:opacity-20">
+                          <div className="flex flex-col items-center justify-center py-6 md:py-12 border-2 border-dashed border-slate-300 dark:border-brand-border/10 rounded opacity-50 dark:opacity-20">
                             <Users className="w-6 h-6 mb-2 text-slate-400 dark:text-brand-silver" />
                             <p className="text-[8px] text-slate-400 dark:text-brand-silver Oswald uppercase">Solte ou clique aqui</p>
                           </div>
@@ -886,7 +886,8 @@ function PlayerRow({
     >
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <div 
-          className="cursor-grab active:cursor-grabbing p-1 text-slate-300 dark:text-brand-silver/20 group-hover:text-pink-500/40 dark:group-hover:text-brand-gold/40 transition-colors"
+          aria-label="Arrastar"
+          className="cursor-grab active:cursor-grabbing touch-none -ml-1 p-2 sm:p-1 text-slate-300 dark:text-brand-silver/30 group-hover:text-pink-500/40 dark:group-hover:text-brand-gold/40 transition-colors"
           {...attributes} 
           {...listeners}
           onClick={(e) => e.stopPropagation()}
@@ -941,7 +942,7 @@ function PlayerRow({
             size="icon"
             onClick={(e) => { e.stopPropagation(); onToggleLock(); }}
             className={cn(
-              "h-7 w-7 rounded-lg transition-all",
+              "h-9 w-9 sm:h-7 sm:w-7 rounded-lg transition-all",
               isLocked ? "text-brand-gold bg-brand-gold/10" : "text-brand-silver/30 hover:text-brand-gold hover:bg-brand-gold/10"
             )}
           >
@@ -951,7 +952,7 @@ function PlayerRow({
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7 text-brand-silver/30 group-hover:text-brand-silver hover:bg-white/5 rounded-lg" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="icon" aria-label="Mover jogador" className="h-9 w-9 sm:h-7 sm:w-7 text-slate-400 dark:text-brand-silver/50 group-hover:text-brand-silver hover:bg-white/5 rounded-lg" onClick={(e) => e.stopPropagation()}>
               <MoreHorizontal className="w-3.5 h-3.5" />
             </Button>
           </DropdownMenuTrigger>

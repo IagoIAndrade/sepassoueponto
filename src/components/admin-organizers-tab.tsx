@@ -182,15 +182,15 @@ export function OrganizersTab() {
   const groupName = (groups?.find((g: any) => g.id === groupId)?.name || "TURMA").toUpperCase();
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-6 md:pb-20">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div className="space-y-1">
-          <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-brand-white Oswald uppercase tracking-tight flex items-center gap-2">
-            Prioridade da <span className="text-pink-600 dark:text-brand-gold">Organização</span>
-            <span className="text-xs text-slate-500 dark:text-brand-silver/50 ml-2 border-l border-slate-300 dark:border-brand-border/50 pl-2">Turma: {groupName}</span>
+          <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-brand-white Oswald uppercase tracking-tight flex flex-wrap items-baseline gap-x-2 leading-tight">
+            <span>Prioridade da <span className="text-pink-600 dark:text-brand-gold">Organização</span></span>
+            <span className="basis-full md:basis-auto text-xs text-slate-500 dark:text-brand-silver/50 md:ml-2 md:border-l border-slate-300 dark:border-brand-border/50 md:pl-2">Turma: {groupName}</span>
           </h3>
-          <p className="text-[10px] text-brand-silver uppercase font-bold tracking-widest flex items-center gap-1">
-            <Info className="w-3 h-3 text-brand-gold" />
+          <p className="text-[10px] text-slate-500 dark:text-brand-silver uppercase font-bold tracking-wider md:tracking-widest flex items-start gap-1">
+            <Info className="w-3 h-3 mt-px shrink-0 text-brand-gold" />
             Organizadores entram com prioridade absoluta no topo da lista
           </p>
         </div>
@@ -215,11 +215,11 @@ export function OrganizersTab() {
                 <div 
                   key={p.player_id} 
                   className={cn(
-                    "flex items-center justify-between bg-brand-surface/30 border rounded-xl p-2.5 transition-all duration-200 group",
+                    "flex items-center justify-between gap-2 bg-brand-surface/30 border rounded-xl p-2 sm:p-2.5 transition-all duration-200 group",
                     isTop3 ? "border-brand-gold/40 shadow-lg shadow-brand-gold/5" : "border-brand-border/40"
                   )}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                     <div className={cn(
                       "flex items-center justify-center w-7 h-7 rounded-lg text-[10px] font-black Oswald shrink-0",
                       isTop3 ? "bg-brand-gold text-brand-blue" : "bg-white/5 text-brand-silver"
@@ -227,7 +227,7 @@ export function OrganizersTab() {
                       {idx + 1}º
                     </div>
                     <Avatar className={cn(
-                      "h-8 w-8 border transition-all",
+                      "hidden sm:flex h-8 w-8 border transition-all",
                       isTop3 ? "border-brand-gold/50" : "border-brand-border"
                     )}>
                       <AvatarImage src={p.players?.avatar_path || ""} />
@@ -237,7 +237,7 @@ export function OrganizersTab() {
                     </Avatar>
                     <div className="min-w-0">
                       <p className={cn(
-                        "text-xs font-bold uppercase Oswald tracking-tight truncate",
+                        "text-xs font-bold uppercase Oswald tracking-tight line-clamp-2 sm:truncate break-words",
                         isTop3 ? "text-brand-gold" : "text-brand-white"
                       )}>
                         {p.players?.name}
@@ -248,7 +248,7 @@ export function OrganizersTab() {
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-1.5 ml-2">
+                  <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
                     <Button 
                       variant="ghost" 
                       size="icon" 
@@ -269,7 +269,7 @@ export function OrganizersTab() {
                     >
                       <ArrowDown className="w-4 h-4" />
                     </Button>
-                    <div className="w-px h-6 bg-brand-border/50 mx-1" />
+                    <div className="hidden sm:block w-px h-6 bg-brand-border/50 mx-1" />
                     <Button 
                       variant="ghost" 
                       size="icon" 
@@ -317,17 +317,17 @@ export function OrganizersTab() {
 
             <div className="space-y-1.5 max-h-[450px] overflow-y-auto pr-1 no-scrollbar">
               {eligible.map((p: any) => (
-                <div key={p.id} className="flex items-center justify-between p-2.5 hover:bg-white/5 rounded-xl border border-transparent hover:border-brand-border/50 transition-all group">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Avatar className="h-8 w-8 border border-brand-border">
+                <div key={p.id} className="flex items-center justify-between gap-2 p-2 sm:p-2.5 hover:bg-white/5 rounded-xl border border-transparent hover:border-brand-border/50 transition-all group">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                    <Avatar className="h-8 w-8 shrink-0 border border-brand-border">
                       <AvatarImage src={p.avatar_url || ""} />
                       <AvatarFallback className="text-[8px] bg-brand-surface text-brand-silver Oswald">
                         {p.name?.substring(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs text-slate-900 dark:text-brand-white font-bold Oswald uppercase truncate">{p.name}</span>
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <span className="text-xs text-slate-900 dark:text-brand-white font-bold Oswald uppercase line-clamp-2 sm:truncate break-words">{p.name}</span>
                         {p.group_status === 'approved' ? (
                           <Badge className="h-3.5 px-1.5 text-[7px] bg-green-500/10 text-green-400 border-none uppercase font-bold Oswald">Ativo</Badge>
                         ) : p.group_status === 'pending' ? (
@@ -346,7 +346,7 @@ export function OrganizersTab() {
                     variant={p.group_status === 'approved' ? "outline" : "default"}
                     size="sm" 
                     className={cn(
-                      "h-8 px-3 text-[9px] font-black uppercase Oswald tracking-widest shrink-0 transition-all active:scale-95",
+                      "h-9 sm:h-8 px-3 text-[9px] font-black uppercase Oswald tracking-wider sm:tracking-widest shrink-0 transition-all active:scale-95",
                       p.group_status !== 'approved' 
                         ? 'bg-brand-gold text-brand-blue hover:bg-brand-gold/80 border-none' 
                         : 'border-brand-gold/30 text-brand-gold hover:bg-brand-gold/10'

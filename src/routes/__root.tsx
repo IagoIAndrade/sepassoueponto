@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -195,6 +196,9 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   usePushNavigation();
   const [showTour, setShowTour] = useState(false);
+  // No painel admin (celular) a barra inferior ocupa a base da tela; o botão de ajuda
+  // flutuante cobriria conteúdo e navegação, então fica só no desktop.
+  const isAdminRoute = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
 
   const tourSteps: TourStep[] = [
     {
@@ -233,7 +237,7 @@ function RootComponent() {
       <Button
         variant="outline"
         size="icon"
-        className="fixed bottom-4 left-4 z-40 rounded-full h-10 w-10 border-brand-border bg-brand-surface/80 backdrop-blur shadow-lg text-brand-gold hover:text-brand-gold hover:bg-brand-surface"
+        className={`${isAdminRoute ? "hidden md:inline-flex " : ""}fixed bottom-4 left-4 z-40 rounded-full h-10 w-10 border-brand-border bg-brand-surface/80 backdrop-blur shadow-lg text-brand-gold hover:text-brand-gold hover:bg-brand-surface`}
         onClick={() => setShowTour(true)}
         aria-label="Ajuda interativa"
       >
