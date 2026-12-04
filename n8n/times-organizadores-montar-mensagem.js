@@ -15,10 +15,19 @@ const blocos = (body.times || []).map((t) => {
   return 'TIME ' + t.numero + '\n\n' + linhas.join('\n');
 });
 
+// Atualização (alguém saiu e a reserva subiu): mostra quem saiu e quem entrou.
+const nome = (n) => String(n).trim().toUpperCase();
+const alteracoes = [
+  ...(body.sairam || []).map((n) => '❌ Saiu: ' + nome(n)),
+  ...(body.entraram || []).map((n) => '✅ Entrou: ' + nome(n)),
+];
+const cabecalho = body.atualizacao ? '🔄 TIMES ATUALIZADOS — ' : '🏐 VALIDAÇÃO DOS TIMES — ';
+
 const texto = [
-  '🏐 VALIDAÇÃO DOS TIMES — ' + diaSemana,
+  cabecalho + diaSemana,
   '📅 ' + data,
   '',
+  ...(body.atualizacao && alteracoes.length ? [...alteracoes, ''] : []),
   blocos.join('\n\n'),
   '',
   '👀 Confiram os times e respondam aqui no grupo.',

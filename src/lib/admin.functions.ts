@@ -1060,37 +1060,50 @@ export const admin_list_players = createServerFn({ method: "POST" })
     const size = data.page_size;
     const from = (page - 1) * size;
     const to = from + size - 1;
-    const q = (data.query ?? "").trim().toLowerCase();
+    const strip = (s: string) =>
+      String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    const q = strip(data.query ?? "");
     const digits = q.replace(/[^0-9]/g, "");
-    const q_norm = normalizePhone(q);
+    const tokens = q.split(/\s+/).filter(Boolean);
 
-    let query = sb
-      .from("players")
-      .select("id, name, gender, phone_normalized, created_at, active, disabled_at, disabled_reason, avatar_path, avatar_status, avatar_uploaded_at, player_groups(group_id, is_organizer, organizer_order)", {
-        count: "exact",
-      });
+    const build = () => {
+      let qb = sb
+        .from("players")
+        .select("id, name, gender, phone_normalized, created_at, active, disabled_at, disabled_reason, avatar_path, avatar_status, avatar_uploaded_at, player_groups(group_id, is_organizer, organizer_order)", {
+          count: "exact",
+        })
+        // Convidados não fazem parte do cadastro de jogadores.
+        .not("phone_normalized", "like", "GUEST-%")
+        .or("is_guest.is.null,is_guest.eq.false");
+      if (data.status === "active") qb = qb.eq("active", true);
+      else if (data.status === "inactive") qb = qb.eq("active", false);
+      return qb.order("name_normalized", { ascending: true });
+    };
 
-    if (data.status === "active") query = query.eq("active", true);
-    else if (data.status === "inactive") query = query.eq("active", false);
-
-    if (q) {
-      if (digits.length >= 8) {
-        query = query.or(`name.ilike.%${q}%,phone_normalized.ilike.%${q_norm}%`);
-      } else {
-        query = query.or(`name.ilike.%${q}%,phone_normalized.ilike.%${q_norm}%`);
-      }
+    // Sem busca: paginação direta no banco.
+    if (!q) {
+      const { data: rows, error, count } = await build().range(from, to);
+      if (error) throw new Error(error.message);
+      return { players: rows ?? [], total: count ?? 0, page, page_size: size, status: data.status };
     }
 
-
-    const {
-      data: rows,
-      error,
-      count,
-    } = await query.order("name_normalized", { ascending: true }).range(from, to);
-    if (error) throw new Error(error.message);
+    // Com busca: varre todo o cadastro e filtra sem diferenciar maiúscula/minúscula nem acento,
+    // exigindo que todas as palavras digitadas apareçam no nome (ou os dígitos no telefone).
+    const all: any[] = [];
+    for (let start = 0; start < 20000; start += 1000) {
+      const { data: chunk, error } = await build().range(start, start + 999);
+      if (error) throw new Error(error.message);
+      all.push(...(chunk ?? []));
+      if (!chunk || chunk.length < 1000) break;
+    }
+    const matched = all.filter((p) => {
+      const name = strip(p.name);
+      if (tokens.every((t) => name.includes(t))) return true;
+      return digits.length >= 3 && String(p.phone_normalized ?? "").includes(digits);
+    });
     return {
-      players: rows ?? [],
-      total: count ?? 0,
+      players: matched.slice(from, to + 1),
+      total: matched.length,
       page,
       page_size: size,
       status: data.status,

@@ -120,19 +120,8 @@ export function PlayersTab() {
     return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   };
 
-  const filteredPlayers = useMemo(() => {
-    if (!search) return players;
-    const s = removeAccents(search.toLowerCase().trim());
-    const digits = search.replace(/\D/g, "");
-    
-    return players.filter((p: any) => {
-      const name = removeAccents(p.name.toLowerCase());
-      const phone = p.phone_normalized || "";
-      
-      return name.includes(s) || 
-             (digits && phone.includes(digits));
-    });
-  }, [players, search]);
+  // A busca (sem acento/maiúscula) é feita no servidor sobre todo o cadastro.
+  const filteredPlayers = players;
 
 
   const PlayerActionsMenu = ({ p }: { p: any }) => (
