@@ -2099,8 +2099,8 @@ function Index() {
                   </Button>
                 ) : null}
 
-                {/* Adicionar Convidado quando permitido */}
-                {canAddGuest && iAmInscribed && (
+                {/* Adicionar Convidado quando permitido — não exige que o jogador esteja na lista */}
+                {canAddGuest && (
                   <Button
                     variant="outline"
                     onClick={() => setAddGuestOpen(true)}

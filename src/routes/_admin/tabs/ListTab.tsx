@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { friendlyError } from "@/lib/error-messages";
 import { AddPlayerModal } from "@/components/AddPlayerModal";
+import { AddGuestModal } from "@/components/AddGuestModal";
 import { AppConfirmDialog } from "@/components/AppDialogs";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { PlayerPhotoModal } from "@/components/PlayerPhotoModal";
@@ -259,6 +260,11 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
             <p className="text-sm font-black text-slate-900 dark:text-brand-white Oswald uppercase truncate tracking-tight">
               {playerName}
             </p>
+            {source === 'guest' && (
+              <Badge className="bg-sky-500/15 text-sky-600 dark:text-sky-300 border-0 text-[8px] h-3.5 Oswald font-black uppercase rounded-sm" title={reg.registered_by_name ? `Convidado de ${reg.registered_by_name}` : "Convidado"}>
+                CONVIDADO{reg.registered_by_name ? ` · de ${String(reg.registered_by_name).split(" ")[0]}` : ""}
+              </Badge>
+            )}
             {(isOrganizer || source === 'admin_sync') && (
               <Badge className="bg-brand-gold/20 text-brand-gold border-0 text-[8px] h-3.5 Oswald font-black uppercase rounded-sm" title="Pré-inscrito pela automação de organizadores">
                 ORG / PRÉ-INSCRITO
@@ -304,7 +310,9 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
             </DropdownMenu>
             
             <div className="flex items-center gap-2 text-[9px] text-slate-400 dark:text-brand-silver/50 Oswald font-bold uppercase tracking-widest whitespace-nowrap">
-              {source === 'admin' ? (
+              {source === 'guest' ? (
+                <span className="flex items-center gap-1" title="Convidado"><User className="w-2.5 h-2.5 text-sky-500/70" /><span className="hidden sm:inline"> CONVIDADO</span></span>
+              ) : source === 'admin' ? (
                 <span className="flex items-center gap-1" title="Inscrito pelo admin"><Shield className="w-2.5 h-2.5 text-brand-gold/60" /><span className="hidden sm:inline"> ADMIN</span></span>
               ) : (
                 <span className="flex items-center gap-1" title="Inscrito pelo jogador"><User className="w-2.5 h-2.5 text-brand-silver/60" /><span className="hidden sm:inline"> JOGADOR</span></span>
@@ -620,10 +628,19 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
                 onAdded={refetch}
                 triggerClassName="h-10 md:h-9 text-[10px] px-3 font-bold uppercase tracking-wider bg-pink-600 hover:bg-pink-700 text-white border-pink-600 dark:bg-brand-gold dark:hover:bg-brand-gold/90 dark:text-brand-blue dark:border-brand-gold"
               />
+
+              <AddGuestModal
+                eventId={event.event.id}
+                onAdded={refetch}
+                inscribedPlayers={registrations
+                  .filter((r: any) => r.registration_source !== "guest" && r.player?.id)
+                  .map((r: any) => ({ id: r.player.id, name: r.player.name, phone_normalized: r.player.phone_normalized }))}
+                triggerClassName="h-10 md:h-9 text-[10px] px-3 font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border-pink-500/30 dark:border-brand-gold/30 text-pink-600 dark:text-brand-gold bg-white dark:bg-transparent hover:bg-pink-50 dark:hover:bg-brand-gold/10"
+              />
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="ghost" aria-label="Mais ações" className="h-10 md:h-9 w-full md:w-9 p-0 gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-brand-silver hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-slate-200 dark:border-brand-border/50">
+                  <Button size="sm" variant="ghost" aria-label="Mais ações" className="col-span-2 md:col-auto h-10 md:h-9 w-full md:w-9 p-0 gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-brand-silver hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-slate-200 dark:border-brand-border/50">
                     <MoreHorizontal className="w-4 h-4" />
                     <span className="md:hidden">Mais</span>
                   </Button>
