@@ -93,6 +93,7 @@ import {
 } from "@/components/public-fund";
 import { StatusPill, InfoTile, SectionNav, type PillTone } from "@/components/public-ui";
 import { MobileNavBar, type TabId } from "@/components/MobileNavBar";
+import { EmptyState, GroupPicker, HomeScreen, ListScreen, TeamsScreen, formatCountdown, formatEventEyebrow, formatEventTitle } from "@/components/home/PlayerHome";
 import { MyHistoryDialog } from "@/components/MyHistoryDialog";
 import {
   playerFundStatusFor,
@@ -1426,32 +1427,54 @@ function Index() {
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)] pb-24 md:pb-safe overflow-x-hidden transition-colors duration-300">
       <div className="mx-auto w-full max-w-3xl py-3 sm:py-6 lg:max-w-[1060px] font-sans">
         {/* Cabeçalho */}
-        <header className="sticky top-0 z-50 flex items-center justify-between bg-[color-mix(in_srgb,var(--bg)_95%,transparent)] py-2.5 backdrop-blur-md container-mobile md:mb-4 md:bg-transparent md:p-0 md:backdrop-blur-none px-4 border-b border-[var(--card-border)] md:border-b-0 transition-colors duration-300">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/se-passou-e-ponto.png"
-              alt="Logo"
-              className="h-7 w-7 shrink-0 rounded-full ring-1 ring-[#ff2d78]/40"
+        <header className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] px-5 py-2.5 backdrop-blur-xl container-mobile md:mb-4 md:px-0 transition-colors duration-300">
+          <div className="flex min-w-0 items-center gap-4">
+            <GroupPicker
+              groups={groups.map((g: any) => {
+                const accessRow = myAccesses.find((a: any) => a.group_id === g.id);
+                const access = accessRow?.status ?? "none";
+                const raw = String(g.name || "").split("-")[0].trim().replace(/^turma\s+de\s+/i, "");
+                const gHasPriority = hasGlobalPriority || accessRow?.has_priority === true;
+                const cachedData = g.id === activeGroupId ? { event, settings } : (qc.getQueryData(["event-full", g.id]) as any) ?? null;
+                const gRoundState = cachedData?.event && cachedData?.settings && cachedData.settings.open_weekday !== undefined && cachedData.settings.open_time
+                  ? getRoundRegistrationState(cachedData.event as any, cachedData.settings as any, now)
+                  : null;
+                return {
+                  id: g.id,
+                  label: raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : g.name,
+                  locked: !!settings?.access_restriction_active && access !== "approved",
+                  priority: gHasPriority && gRoundState?.phase === "priority",
+                };
+              })}
+              activeId={activeGroupId}
+              onChange={setGroupId}
             />
-            <div className="min-w-0">
-              <h1 className="font-display text-[12px] font-black uppercase leading-tight tracking-tight text-[var(--text)] Oswald">
-                {settings?.event_name || "SE PASSOU, É PONTO"}
-              </h1>
-              <div className="text-[8px] text-[#ff2d78] font-mono Oswald uppercase tracking-wider">
-                PELADA DE VÔLEI
-              </div>
-            </div>
+            <nav aria-label="Seções" className="hidden md:flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--text)_5%,transparent)] p-1">
+              {([["inicio", "Início"], ["times", "Times"], ["lista", "Lista"]] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  className={cn(
+                    "rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors",
+                    activeTab === id ? "bg-[var(--text)] text-[var(--bg)]" : "text-[var(--text-muted)] hover:text-[var(--text)]",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4">
-            <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className="hidden md:block"><ThemeToggle /></div>
             {!authReady ? (
               <Skeleton className="h-9 w-20 rounded-full opacity-20" />
             ) : me ? (
               <div className="flex items-center gap-2 sm:gap-3">
                 <button 
                   onClick={() => setNotificationsOpen(true)}
-                  className="relative p-2 rounded-xl bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-[var(--accent-neon)]/40 transition-all active:scale-95 group"
+                  className="relative grid h-[38px] w-[38px] place-items-center rounded-full bg-[color-mix(in_srgb,var(--text)_6%,transparent)] transition-all active:scale-95 group"
                   aria-label="Notificações"
                 >
                   <Bell className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--accent-neon)] transition-colors" />
@@ -1468,18 +1491,14 @@ function Index() {
 
                 <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
                   <DialogTrigger asChild>
-                    <div className="group flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] p-1.5 transition-all hover:border-[var(--accent-neon)]/40 active:scale-95">
-                      <PlayerAvatar 
+                    <button type="button" aria-label="Minha conta" className="rounded-full transition-transform active:scale-95">
+                      <PlayerAvatar
                         path={me.avatar_path}
-                        name={me.name} 
+                        name={me.name}
                         size="sm"
-                        className="ring-1 ring-[#ff2d78]/30"
+                        className="h-[38px] w-[38px] ring-2 ring-[#ff2d78]/40"
                       />
-                      <div className="text-left min-w-0 pr-1 ml-1 hidden xs:block">
-                        <p className="text-xs font-black text-white leading-none truncate Oswald uppercase">{(me.name || "").trim().split(/\s+/)[0] || "Jogador"}</p>
-                      </div>
-                      <ChevronDown size={14} className="text-zinc-400 group-hover:text-[#ff2d78] transition-colors" />
-                    </div>
+                    </button>
                   </DialogTrigger>
                   <DialogContent 
                     aria-describedby="profile-menu-desc"
@@ -1545,6 +1564,21 @@ function Index() {
                           </div>
                         </div>
                         <div className="flex flex-col p-1.5">
+                          <div className="flex items-center justify-between px-3 h-10 md:hidden">
+                            <span className="text-[11px] font-black uppercase tracking-wider Oswald text-zinc-300">Tema</span>
+                            <ThemeToggle />
+                          </div>
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start gap-3 h-10 text-[11px] font-black uppercase tracking-wider Oswald hover:bg-[#1a1b24] hover:text-[#ff2d78] text-zinc-300 rounded-lg md:hidden"
+                            onClick={() => {
+                              setProfileOpen(false);
+                              setTimeout(() => window.dispatchEvent(new Event("spp:open-tour")), 150);
+                            }}
+                          >
+                            <InfoIcon size={14} className="text-[#ff2d78]" />
+                            Ajuda
+                          </Button>
                           <Button 
                             variant="ghost" 
                             className="w-full justify-start gap-3 h-10 text-[11px] font-black uppercase tracking-wider Oswald hover:bg-[#1a1b24] hover:text-[#ff2d78] text-zinc-300 rounded-lg"
@@ -1684,63 +1718,6 @@ function Index() {
           </div>
         </header>
 
-        {/* Navegação Inferior Mobile Fixa (Início, Times, Lista) */}
-        <MobileNavBar activeTab={activeTab} setActiveTab={setActiveTab} />
-
-        {/* Seletor TERÇA / QUARTA / QUINTA / SÁBADO */}
-        <div className="my-3 px-4 container-mobile md:px-0">
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-2 bg-[#111217] p-1.5 rounded-2xl border border-[#21232d] shadow-inner shadow-black/40">
-            {groups.map((g: any) => {
-              const isActive = activeGroupId === g.id;
-              const accessRow = myAccesses.find((a: any) => a.group_id === g.id);
-              const access = accessRow?.status ?? "none";
-              const isLocked = settings?.access_restriction_active && access !== "approved";
-              const gHasPriority = hasGlobalPriority || accessRow?.has_priority === true;
-              const shortName = g.name.split('-')[0].trim().toUpperCase();
-
-              // Compute round state for this group to check if priority window is active
-              // For the active group use loaded event/settings; for others try cache
-              const cachedData = g.id === activeGroupId
-                ? { event, settings }
-                : (qc.getQueryData(["event-full", g.id]) as any) ?? null;
-              const gEvent = cachedData?.event ?? null;
-              const gSettings = cachedData?.settings ?? null;
-              const gRoundState = gEvent && gSettings && gSettings.open_weekday !== undefined && gSettings.open_time
-                ? getRoundRegistrationState(gEvent as any, gSettings as any, now)
-                : null;
-              const showPrioBadge = gHasPriority && gRoundState?.phase === 'priority';
-
-              return (
-                <button
-                  key={g.id}
-                  onClick={() => setGroupId(g.id)}
-                  className={cn(
-                    "relative flex flex-col items-center justify-center py-2 px-1 rounded-xl font-black text-xs uppercase tracking-wider Oswald transition-all select-none border border-transparent",
-                    isActive
-                      ? "bg-[#ff2d78] text-white shadow-lg shadow-[#ff2d78]/30 border-[#ff2d78]/50 scale-[1.01]"
-                      : "bg-transparent text-zinc-400 hover:text-zinc-200 hover:bg-[#181920]"
-                  )}
-                >
-                  <span className="flex items-center gap-1 leading-tight">
-                    {shortName}
-                    {showPrioBadge && (
-                      <span className={cn(
-                        "rounded px-1 text-[8px] font-black leading-none py-0.5",
-                        isActive ? "bg-black/35 text-white" : "bg-[#ff2d78]/20 text-[#ff2d78] border border-[#ff2d78]/30"
-                      )}>
-                        PRIO
-                      </span>
-                    )}
-                  </span>
-                  {isLocked && (
-                    <Lock size={10} className={cn("mt-0.5", isActive ? "text-white/90" : "text-zinc-500")} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Feedback de Carregamento Global */}
         {(eventQ.isLoading || accessesQ.isLoading) && (
           <div className="container-mobile space-y-3 px-4">
@@ -1751,141 +1728,35 @@ function Index() {
 
         {/* Conteúdo Aba TIMES */}
         {!eventQ.isLoading && !accessesQ.isLoading && activeTab === "times" && (
-          <div className="container-mobile px-3 sm:px-4 md:px-0 space-y-3 pb-28 md:pb-8">
-            {hasPublishedTeams ? (
-              (() => {
-                const myTeam = (teamsList || []).find((team: any) =>
-                  (team.players || []).some((p: any) => me?.id && (p.player_id === me.id || p.id === me.id))
-                );
-                if (!myTeam) {
-                  return (
-                    <Card className="p-8 text-center bg-[#13141a] border border-[#262833] mx-auto shadow-xl rounded-2xl">
-                      <Users className="w-10 h-10 text-zinc-600 mx-auto mb-2" />
-                      <h3 className="text-sm font-bold text-zinc-200 uppercase Oswald tracking-wide">Você ainda não foi escalado</h3>
-                      <p className="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">Quando seu nome entrar em um time divulgado, a escalação aparecerá aqui.</p>
-                    </Card>
-                  );
-                }
-                return (
-                  <div className="grid grid-cols-1 gap-3 md:gap-4">
-                    {[myTeam].map((team: any, idx: number) => (
-                      <Card key={team.id || idx} className="relative overflow-hidden bg-[#050507] border border-[#ff2d78]/25 p-0 rounded-2xl space-y-0 shadow-[0_0_32px_rgba(255,45,120,0.16)]">
-                        <div className="relative min-h-[138px] overflow-hidden border-b border-[#ff2d78]/20 bg-[radial-gradient(circle_at_18%_20%,rgba(255,45,120,0.32),transparent_28%),radial-gradient(circle_at_88%_10%,rgba(255,255,255,0.12),transparent_18%),linear-gradient(135deg,#050507_0%,#11131d_55%,#050507_100%)] px-4 py-4 sm:px-5">
-                          <div className="absolute inset-0 opacity-25 [background-image:linear-gradient(135deg,rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(45deg,rgba(255,45,120,0.16)_1px,transparent_1px)] [background-size:18px_18px]" />
-                          <div className="absolute left-0 right-0 top-1/2 h-px bg-white/15 shadow-[0_0_18px_rgba(255,45,120,0.85)]" />
-                          <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full border-[10px] border-white/10 bg-[#ff2d78]/10 shadow-[0_0_45px_rgba(255,45,120,0.35)]" />
-                          <div className="absolute right-5 top-5 text-4xl drop-shadow-[0_0_18px_rgba(255,255,255,0.45)]">🏐</div>
-                          <div className="relative z-10 flex items-end justify-between gap-4">
-                            <div className="min-w-0">
-                              <p className="text-[10px] font-black uppercase tracking-[0.32em] text-[#ff2d78] Oswald">Escalação oficial</p>
-                              <h3 className="mt-1 text-4xl sm:text-5xl font-black uppercase leading-none tracking-tighter text-white Oswald">
-                                Time {team.team_number || idx + 1}
-                              </h3>
-                              <p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-300 Oswald">SE PASSOU, É PONTO</p>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <div className="text-5xl sm:text-6xl font-black leading-none text-[#ff2d78] Oswald drop-shadow-[0_0_18px_rgba(255,45,120,0.65)]">{team.players?.length || 0}</div>
-                              <div className="text-[9px] font-black uppercase tracking-widest text-zinc-300 Oswald">Jogadores</div>
-                            </div>
-                          </div>
-                        </div>
-                    <div className="flex items-center justify-between border-b border-[#232634] px-3 py-2">
-                      <span className="font-display font-black text-white text-xs sm:text-sm uppercase Oswald tracking-wide flex items-center gap-2 min-w-0 truncate">
-                        <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#ff2d78] shrink-0" />
-                        <span className="truncate">{team.name || `Time ${team.team_number || idx + 1}`}</span>
-                      </span>
-                      <Badge variant="outline" className="border-[#ff2d78]/40 text-[#ff2d78] bg-[#ff2d78]/10 text-[9px] sm:text-[10px] font-mono shrink-0 ml-2 px-1.5 py-0.5">
-                        {team.players?.length || 0} JOGADORES
-                      </Badge>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 p-3 sm:gap-3 sm:p-3.5 min-[360px]:grid-cols-3 max-[320px]:grid-cols-2">
-                      {(team.players || []).map((p: any, pIdx: number) => {
-                        const playerName = p.name || p.player_name || "Jogador";
-                        const playerAvatarPath = p.avatar_path || p.player_avatar_path || null;
-                        const playerAvatarUrl = p.avatar_url || p.player_avatar_url || avatarUrlMap.get(p.player_id || p.id) || null;
-                        const isMe = !!me && (p.player_id === me.id || p.id === me.id);
-                        return (
-                          <div 
-                            key={p.id || p.registration_id || pIdx} 
-                            onClick={() => handleOpenPlayerModal(p)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                handleOpenPlayerModal(p);
-                              }
-                            }}
-                            className={cn(
-                              "group relative min-h-[142px] overflow-hidden rounded-2xl border bg-[#050507] p-1.5 text-left shadow-[0_10px_24px_rgba(0,0,0,0.35)] transition-all active:scale-[0.98] cursor-pointer",
-                              "border-[#ff2d78]/25 hover:border-[#ff2d78]/60 hover:shadow-[0_0_28px_rgba(255,45,120,0.22)]",
-                              isMe && "border-[#ff2d78] shadow-[0_0_26px_rgba(255,45,120,0.72)] ring-1 ring-[#ff2d78]/80"
-                            )}
-                          >
-                            <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(255,45,120,0.32),transparent_34%),linear-gradient(145deg,#050507_0%,#11131d_68%,#050507_100%)]" />
-                            <div className="absolute -right-5 -top-5 h-16 w-16 rounded-full border-[8px] border-[#ff2d78]/15" />
-                            <div className="absolute left-2 top-2 z-10 font-black leading-none text-[#ff2d78] Oswald text-[18px] drop-shadow-[0_0_10px_rgba(255,45,120,0.65)]">
-                              {String(pIdx + 1).padStart(2, "0")}
-                            </div>
-                            {isMe && (
-                              <span className="absolute right-2 top-2 z-10 rounded-full border border-[#ff2d78]/70 bg-[#ff2d78] px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest text-white Oswald shadow-[0_0_12px_rgba(255,45,120,0.85)]">
-                                VOCÊ
-                              </span>
-                            )}
-                            <div className="relative z-10 flex h-full flex-col items-center justify-end gap-2 pt-7">
-                              <PlayerAvatar 
-                                path={playerAvatarPath} 
-                                url={playerAvatarUrl} 
-                                name={playerName} 
-                                className="h-[74px] w-[74px] min-h-[74px] min-w-[74px] rounded-2xl border-2 border-[#ff2d78]/35 bg-[#11131d] text-[18px] shadow-[0_0_22px_rgba(255,45,120,0.18)] group-hover:border-[#ff2d78]/80 group-hover:shadow-[0_0_24px_rgba(255,45,120,0.35)]"
-                                imageClassName="rounded-2xl"
-                              />
-                              <div className="w-full rounded-xl border border-[#ff2d78]/20 bg-black/45 px-1.5 py-1.5 text-center backdrop-blur-sm">
-                                <p className="truncate text-[10px] font-black uppercase leading-tight tracking-tight text-white Oswald">
-                                  {playerName}
-                                </p>
-                                {p.position && (
-                                  <p className="mt-0.5 truncate text-[8px] font-black uppercase tracking-widest text-[#ff2d78] Oswald">
-                                    {p.position}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                      </Card>
-                    ))}
-                  </div>
-                );
-              })()
-            ) : (eventQ.data as any)?.can_view === false ? (
-              <Card className="p-8 text-center bg-[#13141a] border border-[#262833] mx-auto shadow-xl rounded-2xl space-y-3">
-                <Lock className="w-10 h-10 text-amber-500/80 mx-auto mb-1" />
-                <h3 className="text-sm font-bold text-zinc-200 uppercase Oswald tracking-wide">Acesso restrito</h3>
-                <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-                  Esta turma tem restrição de acesso ativa. Entre na sua conta ou solicite acesso para visualizar a escalação.
-                </p>
-                {!me && (
-                  <Button
-                    size="sm"
-                    onClick={() => setAuthOpen(true)}
-                    className="mt-2 bg-[#ff2d78] hover:bg-[#ff2d78]/90 text-white font-bold Oswald uppercase text-xs h-9 px-4 rounded-xl"
+          <div className="container-mobile px-5 md:px-0 pt-2 pb-[calc(92px+env(safe-area-inset-bottom,0px))] md:pb-8">
+            <TeamsScreen
+              eyebrow={event ? formatEventEyebrow(event.event_date, event.start_time) : "Próxima rodada"}
+              teams={hasPublishedTeams ? teamsList : []}
+              meId={me?.id}
+              avatarUrlFor={(pid) => (pid ? avatarUrlMap.get(pid) ?? null : null)}
+              onOpenPlayer={handleOpenPlayerModal}
+              emptyState={
+                (eventQ.data as any)?.can_view === false ? (
+                  <EmptyState
+                    icon={<Lock className="h-6 w-6" />}
+                    title="Acesso restrito"
+                    text="Esta turma tem restrição de acesso. Entre na sua conta ou solicite acesso para ver a escalação."
                   >
-                    Entrar na minha conta
-                  </Button>
-                )}
-              </Card>
-            ) : (
-              <Card className="p-8 text-center bg-[#13141a] border border-[#262833] mx-auto shadow-xl rounded-2xl">
-                <Users className="w-10 h-10 text-zinc-600 mx-auto mb-2" />
-                <h3 className="text-sm font-bold text-zinc-200 uppercase Oswald tracking-wide">Times ainda não definidos</h3>
-                <p className="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">
-                  A organização divulgará a formação dos times após o fechamento da lista de presença.
-                </p>
-              </Card>
-            )}
+                    {!me && (
+                      <Button onClick={() => setAuthOpen(true)} className="mt-5 h-11 rounded-2xl bg-[#ff2d78] px-6 font-semibold text-white hover:bg-[#ff2d78]/90">
+                        Entrar na minha conta
+                      </Button>
+                    )}
+                  </EmptyState>
+                ) : (
+                  <EmptyState
+                    icon={<Users className="h-6 w-6" />}
+                    title="Times ainda não definidos"
+                    text="A organização divulga os times depois que a lista fecha."
+                  />
+                )
+              }
+            />
           </div>
         )}
 
@@ -1897,259 +1768,95 @@ function Index() {
 
         {/* Conteúdo Aba LISTA */}
         {!eventQ.isLoading && !accessesQ.isLoading && activeTab === "lista" && (
-          <div className="container-mobile px-4 md:px-0 space-y-4 mb-8">
-            {/* Titulares */}
-            <Card className="bg-[#14161f] border border-[#232634] p-4 rounded-2xl space-y-3 shadow-lg">
-              <div className="flex items-center justify-between border-b border-[#232634] pb-2">
-                <span className="font-display font-black text-white text-sm uppercase Oswald tracking-wide flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  Titulares ({mainRegs.length}/{mainLimit})
-                </span>
-                <Badge variant="outline" className="border-emerald-500/40 text-emerald-400 bg-emerald-500/10 text-[10px] font-mono">
-                  CONFIRMADOS
-                </Badge>
-              </div>
-              {mainRegs.length > 0 ? (
-                <div className="divide-y divide-border/40">
-                  {mainRegs.map((reg: any, idx: number) => {
-                    const isMe = me && reg.player_id === me.id;
-                    return (
-                      <div 
-                        key={reg.id || idx} 
-                        onClick={() => handleOpenPlayerModal(reg)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleOpenPlayerModal(reg);
-                          }
-                        }}
-                        className={cn(
-                          "group/row flex items-center justify-between py-2 px-2.5 rounded-lg text-xs transition-colors cursor-pointer hover:bg-white/5 active:scale-[0.99]", 
-                          isMe && "bg-primary/5"
-                        )}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[10px] font-mono text-zinc-500 w-5 text-right shrink-0">{idx + 1}.</span>
-                          <PlayerAvatar 
-                            name={reg.player_name || "Jogador"} 
-                            path={reg.player_avatar_path || reg.avatar_path || reg.player_avatar} 
-                            url={reg.avatar_url || avatarUrlMap.get(reg.player_id)} 
-                            className="w-6 h-6 text-[10px] shrink-0 transition-transform group-hover/row:scale-110" 
-                          />
-                          <span className="font-semibold text-zinc-200 truncate group-hover/row:text-white transition-colors">{reg.player_name || "Jogador"}</span>
-                          {isMe && <Badge className="bg-[#ff2d78] text-[9px] px-1 py-0 h-4 font-black shrink-0">VOCÊ</Badge>}
-                        </div>
-                        <span className="text-[10px] text-zinc-400 font-mono shrink-0 ml-2">{formatCreatedAt(reg.created_at)}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-xs text-zinc-500 py-3 text-center italic">Nenhum jogador confirmado ainda.</p>
-              )}
-            </Card>
-
-            {/* Reservas / Fila de Espera */}
-            <Card className="bg-[#14161f] border border-[#232634] p-4 rounded-2xl space-y-3 shadow-lg">
-              <div className="flex items-center justify-between border-b border-[#232634] pb-2">
-                <span className="font-display font-black text-white text-sm uppercase Oswald tracking-wide flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                  Lista de Espera ({waitRegs.length})
-                </span>
-                <Badge variant="outline" className="border-amber-500/40 text-amber-400 bg-amber-500/10 text-[10px] font-mono">
-                  RESERVAS
-                </Badge>
-              </div>
-              {waitRegs.length > 0 ? (
-                <div className="divide-y divide-border/40">
-                  {waitRegs.map((reg: any, idx: number) => {
-                    const isMe = me && reg.player_id === me.id;
-                    return (
-                      <div 
-                        key={reg.id || idx} 
-                        onClick={() => handleOpenPlayerModal(reg)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleOpenPlayerModal(reg);
-                          }
-                        }}
-                        className={cn(
-                          "group/row flex items-center justify-between py-2 px-2.5 rounded-lg text-xs transition-colors cursor-pointer hover:bg-white/5 active:scale-[0.99]", 
-                          isMe && "bg-primary/5"
-                        )}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[10px] font-mono text-zinc-500 w-5 text-right shrink-0">{idx + 1}.</span>
-                          <PlayerAvatar 
-                            name={reg.player_name || "Jogador"} 
-                            path={reg.player_avatar_path || reg.avatar_path || reg.player_avatar} 
-                            url={reg.avatar_url || avatarUrlMap.get(reg.player_id)} 
-                            className="w-6 h-6 text-[10px] shrink-0" 
-                          />
-                          <span className="font-semibold text-zinc-300 truncate">{reg.player_name || "Jogador"}</span>
-                          {isMe && <Badge className="bg-[#ff2d78] text-[9px] px-1 py-0 h-4 font-black">VOCÊ</Badge>}
-                        </div>
-                        <span className="text-[10px] text-zinc-400 font-mono">{formatCreatedAt(reg.created_at)}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-xs text-zinc-500 py-3 text-center italic">Nenhum jogador na fila de espera.</p>
-              )}
-            </Card>
+          <div className="container-mobile px-5 md:px-0 pt-2 pb-[calc(92px+env(safe-area-inset-bottom,0px))] md:pb-8">
+            <ListScreen
+              eyebrow={
+                event
+                  ? `${formatEventTitle(event.event_date)}${status === "open" && roundState?.closeAt && roundState.closeAt.getTime() > now ? ` · fecha em ${formatCountdown(roundState.closeAt.getTime() - now)}` : ""}`
+                  : "Próxima rodada"
+              }
+              title={`Lista · ${event ? formatEventTitle(event.event_date) : ""}`}
+              starters={mainRegs as any[]}
+              reserves={waitRegs as any[]}
+              mainLimit={mainLimit}
+              meId={me?.id}
+              onOpenPlayer={handleOpenPlayerModal}
+              shareText={[
+                `🏐 ${settings?.event_name || "Se passou, é ponto"} — ${event ? formatEventTitle(event.event_date) : ""}`,
+                "",
+                ...mainRegs.map((r: any, i: number) => `${i + 1}. ${r.player_name || "Jogador"}${r.is_guest ? " (convidado)" : ""}`),
+                ...(waitRegs.length ? ["", "Reserva:", ...waitRegs.map((r: any, i: number) => `R${i + 1}. ${r.player_name || "Jogador"}`)] : []),
+              ].join("\n")}
+            />
           </div>
         )}
 
         {/* Conteúdo Aba Início */}
         {!eventQ.isLoading && !accessesQ.isLoading && activeTab === "inicio" && !event ? (
-          <div className="container-mobile md:px-0 px-4 mb-4">
-            <Card className="p-8 text-center bg-[#13141a] border border-[#262833] mx-auto shadow-xl rounded-2xl">
-              <Calendar className="w-10 h-10 text-zinc-500 mx-auto mb-3" />
-              <h3 className="text-base font-black text-zinc-200 uppercase Oswald tracking-wider mb-1">
-                AGUARDANDO PRÓXIMA RODADA
-              </h3>
-              <p className="text-zinc-400 text-xs Oswald uppercase">
-                A organização divulgará a próxima rodada em breve.
-              </p>
-            </Card>
+          <div className="container-mobile px-5 md:px-0 pt-4">
+            <EmptyState
+              icon={<Calendar className="h-6 w-6" />}
+              title="Aguardando a próxima rodada"
+              text="A organização divulga a próxima rodada em breve."
+            />
           </div>
-        ) : event && (activeTab === "inicio" || isDesktop) ? (
-          <div className="container-mobile md:px-0 px-4 space-y-3 pb-[calc(76px+env(safe-area-inset-bottom,0px))] md:pb-8">
-            {/* CARD PRINCIPAL DA RODADA */}
-            <div className="rounded-2xl bg-[#13141a] border border-[#262833] p-4 shadow-xl relative overflow-hidden">
-              <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-[#21232d]">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-[#ff2d78] Oswald">
-                    {weekdayLabel}
-                  </p>
-                  <h2 className="text-xl font-black text-white Oswald uppercase tracking-tight">
-                    {formatDatePtBr(event.event_date)}
-                  </h2>
-                  {event.start_time && (
-                    <p className="text-xs text-zinc-400 Oswald font-bold">
-                      {formatTime(event.start_time)} {event.end_time ? `às ${formatTime(event.end_time)}` : ""}
-                    </p>
-                  )}
-                </div>
-                <span className={cn("px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border Oswald", roundStatusLabel.color)}>
-                  {roundStatusLabel.label}
-                </span>
-              </div>
+        ) : event && activeTab === "inicio" ? (
+          <div className="container-mobile px-5 md:px-0 pt-2 pb-[calc(88px+env(safe-area-inset-bottom,0px))] md:pb-8">
+            {(() => {
+              const closeAt = roundState?.closeAt ?? null;
+              const eyebrow =
+                status === "cancelled" ? "Rodada cancelada"
+                : status === "closed" || status === "completed" ? "Próximo jogo · lista encerrada"
+                : status === "open" ? `Próximo jogo · lista aberta${closeAt && closeAt.getTime() > now ? ` · fecha em ${formatCountdown(closeAt.getTime() - now)}` : ""}`
+                : roundState?.openAt ? `Próximo jogo · abre em ${formatCountdown(roundState.openAt.getTime() - now) || "instantes"}`
+                : "Próximo jogo";
+              const hasPriorityStep = Number(settings?.priority_minutes ?? 0) > 0;
+              const steps = [
+                { key: "prio", label: hasPriorityStep ? "Prioridade" : "Abertura", at: roundState?.openAt ?? null },
+                ...(hasPriorityStep ? [{ key: "geral", label: "Geral", at: roundState?.priorityEndsAt ?? null }] : []),
+                ...(guestEnabled ? [{ key: "conv", label: "Convidados", at: guestReleaseAt }] : []),
+                { key: "fecha", label: "Fecha", at: closeAt },
+              ];
+              const joinDisabled = (!canJoin || !authReady || joinBusy || priorityBlocksMe || status === "closed" || status === "completed" || roundState?.phase === "scheduled") && !roundState?.isPending;
+              const primaryAction = !iAmInscribed
+                ? {
+                    label: !me ? "Entrar / cadastrar-se" : priorityBlocksMe ? "Aguardando liberação geral" : mainCount >= mainLimit ? "Entrar na reserva" : "Entrar na lista",
+                    onClick: handleJoinClick,
+                    disabled: joinDisabled,
+                    busy: joinBusy,
+                  }
+                : canAddGuest
+                  ? { label: "Adicionar convidado", onClick: () => setAddGuestOpen(true), icon: "guest" as const }
+                  : undefined;
+              const secondaryAction = !iAmInscribed
+                ? canAddGuest ? { label: "Adicionar convidado", onClick: () => setAddGuestOpen(true) } : undefined
+                : canLeave
+                  ? { label: "Sair da lista", onClick: () => setLeaveConfirmOpen(true), tone: "danger" as const, disabled: leaveBusy }
+                  : undefined;
+              return (
+                <HomeScreen
+                  eventDate={event.event_date}
+                  startTime={event.start_time}
+                  endTime={event.end_time}
+                  location={(event as any).location}
+                  eyebrow={eyebrow}
+                  announcement={settings?.announcement}
+                  mainLimit={mainLimit}
+                  mainCount={mainCount}
+                  waitCount={waitlistCount}
+                  countUnknown={isCountUndetermined}
+                  myStatus={playerStatus === "MAIN_LIST" || playerStatus === "PROMOTED_FROM_WAITLIST" ? "starter" : playerStatus === "WAITLIST" ? "reserve" : "out"}
+                  myPosition={playerPosition}
+                  steps={steps}
+                  now={now}
+                  primaryAction={primaryAction}
+                  secondaryAction={secondaryAction}
+                  onOpenRules={() => setRulesOpen(true)}
+                />
+              );
+            })()}
 
-              {/* Contadores Titulares / Reservas */}
-              <div className="grid grid-cols-2 gap-2 mb-4">
-                <div className="rounded-xl bg-[#161822] border border-[#282a38] p-3 text-center shadow-md relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-emerald-500/40" />
-                  <p className="text-[9px] font-black text-emerald-400 uppercase tracking-widest Oswald mb-1">Titulares</p>
-                  <p className="text-2xl font-black text-white Oswald tabular-nums leading-none drop-shadow-sm">
-                    {isCountUndetermined ? (
-                      <span className="text-zinc-400 font-medium text-lg">--</span>
-                    ) : (
-                      <>
-                        <span className="text-emerald-300 font-black">{mainCount}</span><span className="text-xs text-zinc-500 font-normal">/{mainLimit}</span>
-                      </>
-                    )}
-                  </p>
-                  {isCountUndetermined && (
-                    <p className="text-[8px] text-zinc-500 Oswald uppercase mt-1 tracking-wider">Acesse para ver</p>
-                  )}
-                </div>
-                <div className="rounded-xl bg-[#161822] border border-[#282a38] p-3 text-center shadow-md relative overflow-hidden">
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-amber-500/40" />
-                  <p className="text-[9px] font-black text-amber-400 uppercase tracking-widest Oswald mb-1">Reservas</p>
-                  <p className="text-2xl font-black text-[#ff2d78] Oswald tabular-nums leading-none">
-                    {isCountUndetermined ? (
-                      <span className="text-zinc-400 font-medium text-lg">--</span>
-                    ) : (
-                      waitlistCount
-                    )}
-                  </p>
-                  {isCountUndetermined && (
-                    <p className="text-[8px] text-zinc-500 Oswald uppercase mt-1 tracking-wider">Acesse para ver</p>
-                  )}
-                </div>
-              </div>
-
-              {/* Situação Pessoal do Jogador */}
-              <div className="rounded-xl bg-[#181a22] border border-[#262833] p-3 mb-3 text-center">
-                <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest Oswald mb-1">Sua Situação</p>
-                {!me ? (
-                  <p className="text-xs font-black text-zinc-400 Oswald uppercase tracking-wide">
-                    FAÇA LOGIN PARA PARTICIPAR
-                  </p>
-                ) : playerStatus === 'MAIN_LIST' || playerStatus === 'PROMOTED_FROM_WAITLIST' ? (
-                  <div className="space-y-0.5">
-                    <p className="text-sm font-black text-emerald-400 Oswald uppercase tracking-wide flex items-center justify-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" /> VOCÊ ESTÁ INSCRITO
-                    </p>
-                    {playerPosition && (
-                      <p className="text-xs text-zinc-300 Oswald font-bold">{playerPosition}ª posição (Titular)</p>
-                    )}
-                  </div>
-                ) : playerStatus === 'WAITLIST' ? (
-                  <div className="space-y-0.5">
-                    <p className="text-sm font-black text-amber-400 Oswald uppercase tracking-wide flex items-center justify-center gap-1.5">
-                      <Clock className="w-4 h-4" /> VOCÊ ESTÁ NA ESPERA
-                    </p>
-                    {playerPosition && (
-                      <p className="text-xs text-zinc-300 Oswald font-bold">{playerPosition}º da fila de reserva</p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-xs font-black text-zinc-300 Oswald uppercase tracking-wide">
-                    VOCÊ NÃO ESTÁ NA LISTA
-                  </p>
-                )}
-              </div>
-
-              {/* Ações de Inscrição / Retirada */}
-              <div className="space-y-2">
-                {!iAmInscribed ? (
-                  <Button
-                    onClick={handleJoinClick}
-                    disabled={(!canJoin || !authReady || joinBusy || priorityBlocksMe || status === "closed" || status === "completed" || roundState?.phase === "scheduled") && !roundState?.isPending}
-                    className={cn(
-                      "w-full h-12 text-sm font-black Oswald uppercase tracking-wider rounded-xl transition-all shadow-lg active:scale-[0.98]",
-                      canJoin && !priorityBlocksMe
-                        ? "bg-[#ff2d78] text-white hover:bg-[#ff2d78]/90 shadow-[#ff2d78]/25"
-                        : "bg-[#1e2029] text-zinc-500 border border-[#2a2d3a] cursor-not-allowed"
-                    )}
-                  >
-                    {joinBusy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                    {!me ? "ENTRAR / CADASTRAR-SE" : priorityBlocksMe ? "AGUARDANDO LIBERAÇÃO GERAL" : mainCount >= mainLimit ? "ENTRAR NA RESERVA" : "ENTRAR NA LISTA"}
-                  </Button>
-                ) : canLeave ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => setLeaveConfirmOpen(true)}
-                    disabled={leaveBusy}
-                    className="w-full h-11 text-xs font-black Oswald uppercase tracking-wider text-red-400 border-red-500/30 hover:bg-red-500/10 hover:text-red-300 rounded-xl transition-all"
-                  >
-                    {leaveBusy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <LogOut className="w-4 h-4 mr-2" />}
-                    RETIRAR MEU NOME
-                  </Button>
-                ) : null}
-
-                {/* Adicionar Convidado quando permitido — não exige que o jogador esteja na lista */}
-                {canAddGuest && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setAddGuestOpen(true)}
-                    className="w-full h-10 text-xs font-black Oswald uppercase tracking-wider text-zinc-300 border-[#2a2d3a] hover:bg-[#1a1b24] rounded-xl"
-                  >
-                    <Plus className="w-4 h-4 mr-1.5" /> ADICIONAR CONVIDADO
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Seção Expansível HORÁRIOS E REGRAS */}
+            {/* Horários e regras (abre pelo link "Horários e regras" da Início) */}
             {(() => {
               const isRoundEnded = event.status === "closed" || event.status === "completed" || event.status === "cancelled";
               const priorityOpenDate = roundState?.openAt ?? (event.event_date && settings?.open_weekday !== undefined && settings?.open_time ? calculateOpenAt(event.event_date, settings.open_weekday, settings.open_time) : null);
@@ -2169,24 +1876,13 @@ function Index() {
               const closeStatus: "Liberado" | "Em breve" | "Encerrado" = isRoundEnded || (closeFullDate && now >= closeFullDate.getTime()) ? "Encerrado" : "Em breve";
 
               return (
-                <div className="rounded-2xl bg-[#13141a] border border-[#262833] overflow-hidden shadow-lg transition-all">
-                  <button
-                    type="button"
-                    onClick={() => setRulesOpen(!rulesOpen)}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-[#181a22] transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[#ff2d78]"
-/>
-                      <span className="text-xs font-black uppercase tracking-wider Oswald text-white">
-                        HORÁRIOS E REGRAS
-                      </span>
-                    </div>
-                    <ChevronDown className={cn("w-4 h-4 text-zinc-400 transition-transform duration-200", rulesOpen && "rotate-180")} />
-                  </button>
-
-                  {rulesOpen && (
-                    <div className="p-4 pt-0 border-t border-[#21232d] space-y-2 text-xs text-zinc-300 Oswald uppercase">
+                <Dialog open={rulesOpen} onOpenChange={setRulesOpen}>
+                  <DialogContent aria-describedby="rules-desc" className="max-w-[calc(100vw-32px)] sm:max-w-md rounded-3xl bg-[var(--card-bg)] border-[var(--card-border)] p-5">
+                    <DialogHeader>
+                      <DialogTitle className="text-left text-lg font-bold text-[var(--text)]">Horários e regras</DialogTitle>
+                      <DialogDescription id="rules-desc" className="text-left text-[13px] text-[var(--text-muted)]">Como funciona a lista desta turma.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-1 text-xs text-zinc-300 Oswald uppercase">
                       {/* Abertura Prioritária */}
                       <div className="flex items-center justify-between py-2 border-b border-[#1f2128] gap-2">
                         <div className="min-w-0">
@@ -2292,8 +1988,8 @@ function Index() {
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
+                  </DialogContent>
+                </Dialog>
               );
             })()}
           </div>
@@ -2304,7 +2000,7 @@ function Index() {
         <MobileNavBar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          isVisible={!isAnyModalOpen}
+          isVisible={!isAnyModalOpen && !rulesOpen}
         />
       </div>
 
