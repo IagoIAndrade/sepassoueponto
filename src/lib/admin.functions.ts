@@ -2495,6 +2495,20 @@ export const admin_update_settings = createServerFn({ method: "POST" })
       }
       console.log("[server] app_settings upserted successfully");
 
+      // A rodada já criada guarda uma cópia da janela de prioridade (volleyball_events.priority_minutes)
+      // e essa cópia vale mais que a configuração da turma. Sem isto, mudar a janela nas configurações
+      // não afetava a rodada em andamento e os jogadores continuavam travados pelo valor antigo.
+      if (settingsUpdate.priority_minutes !== undefined) {
+        const since = new Date(Date.now() - 24 * 3600_000).toISOString().slice(0, 10);
+        const { error: evErr } = await sb
+          .from("volleyball_events")
+          .update({ priority_minutes: settingsUpdate.priority_minutes })
+          .eq("group_id", data.group_id)
+          .not("status", "in", "(closed,completed,cancelled)")
+          .gte("event_date", since);
+        if (evErr) console.error("[server] erro ao propagar priority_minutes para as rodadas:", evErr.message);
+      }
+
       // Notificar mudança de aviso se houver
       if (settingsUpdate.announcement) {
         try {
