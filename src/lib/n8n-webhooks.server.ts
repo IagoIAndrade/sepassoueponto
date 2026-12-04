@@ -77,7 +77,7 @@ type SnapshotEntry = { id: string; nome: string };
 // e o primeiro da espera subiu). Chamadas sem mudança na lista não reenviam.
 export async function notifyMainListFull(eventId: string | null | undefined) {
   const url = process.env.N8N_WEBHOOK_LISTA_COMPLETA_URL;
-  if (!url || !eventId) return;
+  if (!eventId) return;
 
   try {
     const loaded = await loadEvent(eventId);
@@ -91,7 +91,16 @@ export async function notifyMainListFull(eventId: string | null | undefined) {
 
     // Mesma regra de titulares/reservas usada nas telas do app (ordem de inscrição).
     const { starters: main, reserves, mainLimit } = classifyRegistrations(regs ?? [], event.main_limit);
-    if (main.length < mainLimit) return;
+
+    // Times já salvos: troca quem saiu por quem subiu da reserva (e reenvia aos organizadores).
+    try {
+      const { syncTeamsWithList } = await import("./team-sync.server");
+      await syncTeamsWithList(eventId, main as any);
+    } catch (syncError) {
+      console.error("[N8N] Falha ao sincronizar times:", { event_id: eventId, error: String(syncError) });
+    }
+
+    if (!url || main.length < mainLimit) return;
 
     // Lista fechada: sorteia os times (equilibrados, mesma quantidade de mulheres) e envia aos organizadores.
     try {
@@ -187,6 +196,7 @@ export async function sendTeams(params: {
   target: TeamsTarget;
   eventId: string;
   teams: { numero: number; jogadores: { nome: string }[] }[];
+  extra?: Record<string, unknown>;
 }) {
   const url =
     params.target === "organizadores"
@@ -200,6 +210,7 @@ export async function sendTeams(params: {
   await postWebhook(url, params.target === "organizadores" ? "times_organizadores" : "times_jogadores", {
     ...roundPayload(loaded.event, loaded.groupName, loaded.eventName),
     times: params.teams.filter((t) => t.jogadores.length > 0),
+    ...(params.extra ?? {}),
   });
 }
 
