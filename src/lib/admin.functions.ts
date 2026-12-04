@@ -556,13 +556,36 @@ export const admin_set_status = createServerFn({ method: "POST" })
     console.log("[OPEN ROUND] 1 - Request to set status:", data.status, "for event:", data.event_id);
     console.log("[OPEN ROUND] 2 - Current status:", event.status);
 
+    // "Pausar inscrições" grava status 'closed'. A rotina de abertura do banco só aceita rodadas
+    // 'scheduled' (devolve "Evento já processado ou em outro status" para qualquer outra), então
+    // retomar uma rodada pausada precisa apenas voltar o status para 'open', sem reprocessar a abertura.
+    if (data.status === "open" && event.status === "closed") {
+      const { error: reopenErr } = await sb
+        .from("volleyball_events")
+        .update({ status: "open", manual_override: true })
+        .eq("id", data.event_id)
+        .eq("status", "closed");
+      if (reopenErr) {
+        console.error("[OPEN ROUND ERROR] reabrir rodada pausada:", reopenErr);
+        throw new Error(reopenErr.message);
+      }
+      await sb.from("admin_actions_log").insert({
+        admin_user_id: uid,
+        action: "admin_set_event_status",
+        target_type: "event",
+        target_id: data.event_id,
+        details: { status: "open", manual_override: true, reopened: true },
+      });
+      return { ok: true };
+    }
+
     const { error } = await context.supabase.rpc("admin_set_event_status", {
       p_event_id: data.event_id,
       p_status: data.status,
       p_manual_override: true,
       p_admin_user_id: uid,
     });
-    
+
     if (error) {
       console.error("[OPEN ROUND ERROR]:", error);
       throw new Error(error.message);

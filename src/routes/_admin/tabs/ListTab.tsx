@@ -363,7 +363,11 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
       
       const updatedEvent = await getEvent({ data: { group_id: groupId } });
       if (updatedEvent?.event?.status === nextStatus) {
-        toast.success(`Lista ${nextStatus === "open" ? "aberta" : "fechada"} com sucesso no servidor!`);
+        toast.success(
+          nextStatus === "open"
+            ? (event.event.status === "closed" ? "Lista despausada com sucesso!" : "Lista aberta com sucesso no servidor!")
+            : "Lista pausada com sucesso!",
+        );
       } else {
         toast.error(`Falha ao alterar status no servidor.`);
       }
@@ -590,7 +594,9 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
                 event.event.status === 'open' ? "border-amber-500/30 text-amber-500 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "border-green-500/30 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-500/10"
               )} disabled={isTogglingStatus}>
                 {isTogglingStatus ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Power className="w-3.5 h-3.5" />}
-                {isTogglingStatus ? (event.event.status === "open" ? "Pausando..." : "Abrindo...") : (event.event.status === "open" ? "Pausar Inscrições" : "Abrir Inscrições")}
+                {isTogglingStatus
+                  ? (event.event.status === "open" ? "Pausando..." : event.event.status === "closed" ? "Despausando..." : "Abrindo...")
+                  : (event.event.status === "open" ? "Pausar Inscrições" : event.event.status === "closed" ? "Despausar Inscrições" : "Abrir Inscrições")}
               </Button>
 
               <Button size="sm" onClick={handleArchiveRound} variant="outline" className="h-9 text-[10px] border-red-500/30 text-red-500 dark:text-red-400 bg-white dark:bg-transparent px-3 font-bold uppercase flex items-center gap-1.5 transition-all active:scale-95 hover:bg-red-50 dark:hover:bg-red-500/10" disabled={isTogglingStatus}>
@@ -810,8 +816,8 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
       <AppConfirmDialog
         open={statusConfirmOpen}
         onOpenChange={(open) => !isTogglingStatus && setStatusConfirmOpen(open)}
-        title={`${event?.event?.status === 'open' ? 'Encerrar' : 'Abrir'} Rodada - ${groupName}`}
-        description={`Deseja ${event?.event?.status === 'open' ? 'encerrar' : 'abrir'} a lista da rodada de ${eventDateStr} em ${groupName}?`}
+        title={`${event?.event?.status === 'open' ? 'Pausar' : event?.event?.status === 'closed' ? 'Despausar' : 'Abrir'} Rodada - ${groupName}`}
+        description={`Deseja ${event?.event?.status === 'open' ? 'pausar' : event?.event?.status === 'closed' ? 'despausar' : 'abrir'} a lista da rodada de ${eventDateStr} em ${groupName}?`}
         onConfirm={handleToggleStatus}
         confirmText="Confirmar"
         cancelText="Cancelar"
