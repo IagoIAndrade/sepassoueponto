@@ -242,7 +242,7 @@ export function IncidentsTab() {
           <span className="text-[9px] uppercase font-bold text-amber-500 dark:text-amber-500/50 tracking-widest mb-1">Pendentes</span>
           <p className="text-xl font-black text-amber-600 dark:text-amber-500 Oswald leading-none">{summary.pending}</p>
         </Card>
-        <Card className="p-3 bg-red-50 dark:bg-red-500/5 border-red-200 dark:border-red-500/20 flex flex-col justify-center items-center text-center">
+        <Card className="col-span-2 md:col-span-1 p-3 bg-red-50 dark:bg-red-500/5 border-red-200 dark:border-red-500/20 flex flex-col justify-center items-center text-center">
           <span className="text-[9px] uppercase font-bold text-red-500 dark:text-red-500/50 tracking-widest mb-1">Bloqueios Ativos</span>
           <p className="text-xl font-black text-red-600 dark:text-red-500 Oswald leading-none">{summary.active}</p>
         </Card>

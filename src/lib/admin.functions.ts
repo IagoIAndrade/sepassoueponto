@@ -447,7 +447,11 @@ export const get_admin_event = createServerFn({ method: "POST" })
       console.log("[ADMIN LIST] 8 - inscrições brutas encontradas:", regs?.length);
 
       // Busca jogadores separadamente para evitar problemas de relacionamento join complexo
-      const playerIds = Array.from(new Set((regs || []).map(r => r.player_id).filter(Boolean)));
+      // Inclui os responsáveis pelos convidados para exibir "convidado de Fulano" na lista.
+      const playerIds = Array.from(new Set([
+        ...(regs || []).map(r => r.player_id),
+        ...(regs || []).filter((r: any) => r.registration_source === "guest").map((r: any) => r.registered_by_player_id),
+      ].filter(Boolean)));
       console.log("[ADMIN LIST] 9 - buscando dados dos jogadores para IDs:", playerIds.length);
       
       const { data: players, error: pError } = await sb
@@ -502,6 +506,8 @@ export const get_admin_event = createServerFn({ method: "POST" })
         return {
           ...r,
           player: player || null,
+          registered_by_name:
+            r.registration_source === "guest" ? (playersMap.get(r.registered_by_player_id) as any)?.name ?? null : null,
           player_skills: skill || null,
           payment_status: status,
           payment_status_label: label,
@@ -795,6 +801,39 @@ export const admin_add = createServerFn({ method: "POST" })
       console.error("[ADMIN ADD] Exception:", e);
       throw e;
     }
+  });
+
+// Convidado incluído pelo admin: ignora liberação/limite de convidados e não exige que o
+// responsável esteja inscrito (decisão do admin). Ver migration 20261204120000_admin_add_event_guest.
+const addGuestSchema = z.object({
+  event_id: z.string().uuid(),
+  guest_name: z.string().trim().min(2, "Informe o nome do convidado.").max(120),
+  responsible_player_id: z.string().uuid(),
+});
+export const admin_add_guest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((r: unknown) => addGuestSchema.parse(r))
+  .handler(async ({ data, context }) => {
+    const uid = await assertAdmin(context);
+    const sb = await admin();
+    const { data: rows, error } = await (sb as any).rpc("admin_add_event_guest", {
+      p_event_id: data.event_id,
+      p_nome_convidado: data.guest_name,
+      p_responsible_player_id: data.responsible_player_id,
+      p_admin_user_id: uid,
+    });
+    if (error) {
+      if (error.message?.includes("responsible_player_not_available")) {
+        throw new Error("Jogador responsável não encontrado ou inativo.");
+      }
+      if (error.message?.includes("event_not_open")) throw new Error("Esta rodada já foi encerrada.");
+      if (error.message?.includes("invalid_guest_name")) throw new Error("Nome do convidado inválido.");
+      throw new Error(error.message || "Erro ao incluir convidado.");
+    }
+    const row = Array.isArray(rows) ? rows[0] : rows;
+    const { notifyMainListFull } = await import("./n8n-webhooks.server");
+    await notifyMainListFull(data.event_id);
+    return { row: row ?? null };
   });
 
 const removeSchema = z.object({ registration_id: z.string().uuid() });

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { friendlyError } from "@/lib/error-messages";
 import { AddPlayerModal } from "@/components/AddPlayerModal";
+import { AddGuestModal } from "@/components/AddGuestModal";
 import { AppConfirmDialog } from "@/components/AppDialogs";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { PlayerPhotoModal } from "@/components/PlayerPhotoModal";
@@ -215,19 +216,20 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
       ref={setNodeRef} 
       style={style}
       className={cn(
-        "group flex items-center justify-between gap-3 p-3 transition-all duration-200 border rounded-xl",
+        "group flex items-center justify-between gap-2 sm:gap-3 p-2.5 sm:p-3 transition-all duration-200 border rounded-xl",
         isDragging 
           ? "border-pink-500 dark:border-brand-gold shadow-2xl scale-[1.02] bg-white dark:bg-brand-surface z-50" 
           : "bg-white dark:bg-white/5 border-slate-200 dark:border-transparent hover:border-pink-500/20 dark:hover:border-brand-gold/20 hover:bg-slate-50 dark:hover:bg-white/10"
       )}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <div 
-          className="cursor-grab active:cursor-grabbing p-1 text-brand-silver/20 group-hover:text-brand-gold/40 transition-colors"
+          aria-label="Arrastar para reordenar"
+          className="cursor-grab active:cursor-grabbing touch-none -ml-1 p-2 sm:p-1 text-slate-300 dark:text-brand-silver/30 group-hover:text-brand-gold/40 transition-colors"
           {...attributes} 
           {...listeners}
         >
-          <GripVertical className="w-3.5 h-3.5" />
+          <GripVertical className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
         </div>
 
         <div className="relative shrink-0">
@@ -258,6 +260,11 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
             <p className="text-sm font-black text-slate-900 dark:text-brand-white Oswald uppercase truncate tracking-tight">
               {playerName}
             </p>
+            {source === 'guest' && (
+              <Badge className="bg-sky-500/15 text-sky-600 dark:text-sky-300 border-0 text-[8px] h-3.5 Oswald font-black uppercase rounded-sm" title={reg.registered_by_name ? `Convidado de ${reg.registered_by_name}` : "Convidado"}>
+                CONVIDADO{reg.registered_by_name ? ` · de ${String(reg.registered_by_name).split(" ")[0]}` : ""}
+              </Badge>
+            )}
             {(isOrganizer || source === 'admin_sync') && (
               <Badge className="bg-brand-gold/20 text-brand-gold border-0 text-[8px] h-3.5 Oswald font-black uppercase rounded-sm" title="Pré-inscrito pela automação de organizadores">
                 ORG / PRÉ-INSCRITO
@@ -265,11 +272,11 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
             )}
           </div>
           
-          <div className="flex items-center gap-3 mt-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button 
-                  className="flex items-center gap-1 text-[10px] font-black Oswald uppercase hover:text-brand-gold transition-colors tracking-widest h-3.5"
+                  className="flex items-center gap-1 text-[10px] font-black Oswald uppercase hover:text-brand-gold transition-colors tracking-widest -my-1.5 py-1.5 pr-1"
                   disabled={isPending}
                 >
                   {playerPosition ? (
@@ -302,13 +309,15 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
               </DropdownMenuContent>
             </DropdownMenu>
             
-            <div className="flex items-center gap-2 text-[9px] text-brand-silver/50 Oswald font-bold uppercase tracking-widest">
-              {source === 'admin' ? (
-                <span className="flex items-center gap-1"><Shield className="w-2.5 h-2.5 text-brand-gold/60" /> ADMIN</span>
+            <div className="flex items-center gap-2 text-[9px] text-slate-400 dark:text-brand-silver/50 Oswald font-bold uppercase tracking-widest whitespace-nowrap">
+              {source === 'guest' ? (
+                <span className="flex items-center gap-1" title="Convidado"><User className="w-2.5 h-2.5 text-sky-500/70" /><span className="hidden sm:inline"> CONVIDADO</span></span>
+              ) : source === 'admin' ? (
+                <span className="flex items-center gap-1" title="Inscrito pelo admin"><Shield className="w-2.5 h-2.5 text-brand-gold/60" /><span className="hidden sm:inline"> ADMIN</span></span>
               ) : (
-                <span className="flex items-center gap-1"><User className="w-2.5 h-2.5 text-brand-silver/60" /> JOGADOR</span>
+                <span className="flex items-center gap-1" title="Inscrito pelo jogador"><User className="w-2.5 h-2.5 text-brand-silver/60" /><span className="hidden sm:inline"> JOGADOR</span></span>
               )}
-              {registrationTime && <span className="text-brand-silver/40">• {registrationTime}</span>}
+              {registrationTime && <span className="text-slate-400 dark:text-brand-silver/40">• {registrationTime}</span>}
             </div>
           </div>
         </div>
@@ -317,7 +326,7 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
       <div className="flex items-center gap-1.5 shrink-0 ml-1">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-brand-silver/30 group-hover:text-brand-silver hover:bg-white/5 rounded-lg">
+            <Button variant="ghost" size="icon" aria-label="Ações do jogador" className="h-10 w-10 sm:h-8 sm:w-8 -mr-1 sm:mr-0 text-slate-400 dark:text-brand-silver/50 group-hover:text-brand-silver hover:bg-white/5 rounded-lg">
               <MoreVertical className="w-4 h-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -562,11 +571,11 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
 
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-6 md:pb-20">
       {/* ROUND STATUS HEADER - CENTRAL DA RODADA STYLE */}
       <Card className="p-0 overflow-hidden bg-white dark:bg-[#020B1B]/60 border-slate-200 dark:border-brand-border/50 backdrop-blur-md shadow-sm dark:shadow-xl">
-        <div className="p-4 md:p-6 space-y-6 bg-slate-50/50 dark:bg-transparent">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="p-4 md:p-6 space-y-5 md:space-y-6 bg-slate-50/50 dark:bg-transparent">
+          <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className={cn(
@@ -584,13 +593,13 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
             </div>
             <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-brand-white Oswald uppercase tracking-tight leading-none">
               Gestão da <span className="text-pink-600 dark:text-brand-gold">Lista</span>
-              <span className="block text-xs text-slate-500 dark:text-brand-silver/50 tracking-widest mt-2">TURMA: {groupName} | EVENTO: {event.event.id.split('-')[0]}</span>
+              <span className="block text-[11px] md:text-xs text-slate-500 dark:text-brand-silver/50 tracking-wider md:tracking-widest mt-2 leading-snug">TURMA: {groupName}<span className="hidden sm:inline"> | EVENTO: {event.event.id.split('-')[0]}</span></span>
             </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
               <Button size="sm" onClick={() => setStatusConfirmOpen(true)} variant="outline" className={cn(
-                "h-9 text-[10px] px-3 font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all active:scale-95 bg-white dark:bg-transparent",
+                "h-10 md:h-9 text-[10px] px-3 font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all active:scale-95 bg-white dark:bg-transparent",
                 event.event.status === 'open' ? "border-amber-500/30 text-amber-500 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10" : "border-green-500/30 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-500/10"
               )} disabled={isTogglingStatus}>
                 {isTogglingStatus ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Power className="w-3.5 h-3.5" />}
@@ -599,27 +608,41 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
                   : (event.event.status === "open" ? "Pausar Inscrições" : event.event.status === "closed" ? "Despausar Inscrições" : "Abrir Inscrições")}
               </Button>
 
-              <Button size="sm" onClick={handleArchiveRound} variant="outline" className="h-9 text-[10px] border-red-500/30 text-red-500 dark:text-red-400 bg-white dark:bg-transparent px-3 font-bold uppercase flex items-center gap-1.5 transition-all active:scale-95 hover:bg-red-50 dark:hover:bg-red-500/10" disabled={isTogglingStatus}>
+              <Button size="sm" onClick={handleArchiveRound} variant="outline" className="h-10 md:h-9 text-[10px] border-red-500/30 text-red-500 dark:text-red-400 bg-white dark:bg-transparent px-3 font-bold uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 hover:bg-red-50 dark:hover:bg-red-500/10" disabled={isTogglingStatus}>
                 <Trash2 className="w-3.5 h-3.5" />
                 Arquivar Rodada
               </Button>
 
-              <Button size="sm" onClick={handleCopyList} variant="outline" className="h-9 text-[10px] border-pink-500/30 dark:border-brand-gold/30 text-pink-600 dark:text-brand-gold bg-white dark:bg-transparent px-3 font-bold uppercase flex items-center gap-1.5 transition-all active:scale-95 hover:bg-pink-50 dark:hover:bg-brand-gold/10">
+              <Button size="sm" onClick={handleCopyList} variant="outline" className="h-10 md:h-9 text-[10px] border-pink-500/30 dark:border-brand-gold/30 text-pink-600 dark:text-brand-gold bg-white dark:bg-transparent px-3 font-bold uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 hover:bg-pink-50 dark:hover:bg-brand-gold/10">
                 <Copy className="w-3.5 h-3.5" />
                 Copiar
               </Button>
 
-              <Button size="sm" onClick={() => setAttendanceOpen(true)} variant="outline" className="h-9 text-[10px] border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-white dark:bg-transparent px-3 font-bold uppercase flex items-center gap-1.5 transition-all active:scale-95 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
+              <Button size="sm" onClick={() => setAttendanceOpen(true)} variant="outline" className="h-10 md:h-9 text-[10px] border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-white dark:bg-transparent px-3 font-bold uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 hover:bg-emerald-50 dark:hover:bg-emerald-500/10">
                 <Check className="w-3.5 h-3.5" />
                 Presenças
               </Button>
 
-              <AddPlayerModal eventId={event.event.id} onAdded={refetch} />
+              <AddPlayerModal
+                eventId={event.event.id}
+                onAdded={refetch}
+                triggerClassName="h-10 md:h-9 text-[10px] px-3 font-bold uppercase tracking-wider bg-pink-600 hover:bg-pink-700 text-white border-pink-600 dark:bg-brand-gold dark:hover:bg-brand-gold/90 dark:text-brand-blue dark:border-brand-gold"
+              />
+
+              <AddGuestModal
+                eventId={event.event.id}
+                onAdded={refetch}
+                inscribedPlayers={registrations
+                  .filter((r: any) => r.registration_source !== "guest" && r.player?.id)
+                  .map((r: any) => ({ id: r.player.id, name: r.player.name, phone_normalized: r.player.phone_normalized }))}
+                triggerClassName="h-10 md:h-9 text-[10px] px-3 font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border-pink-500/30 dark:border-brand-gold/30 text-pink-600 dark:text-brand-gold bg-white dark:bg-transparent hover:bg-pink-50 dark:hover:bg-brand-gold/10"
+              />
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="ghost" className="h-9 w-9 p-0 text-slate-400 dark:text-brand-silver hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-slate-200 dark:border-brand-border/50">
+                  <Button size="sm" variant="ghost" aria-label="Mais ações" className="col-span-2 md:col-auto h-10 md:h-9 w-full md:w-9 p-0 gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-brand-silver hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg border border-slate-200 dark:border-brand-border/50">
                     <MoreHorizontal className="w-4 h-4" />
+                    <span className="md:hidden">Mais</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-white dark:bg-brand-surface border-slate-200 dark:border-brand-border text-slate-800 dark:text-brand-white Oswald min-w-[180px] p-1 shadow-lg dark:shadow-2xl">
@@ -651,17 +674,17 @@ function PlayerRow({ reg, totalIdx, mainLimit, isOrganizer, isAdmin, onRefetch, 
 
           {/* OCCUPANCY PROGRESS BAR */}
           <div className="space-y-3 bg-slate-100 dark:bg-white/5 rounded-2xl p-4 border border-slate-200 dark:border-white/5">
-            <div className="flex justify-between items-end">
-              <div className="space-y-0.5">
-                <span className="text-[10px] uppercase font-bold text-brand-silver/50 tracking-widest">Ocupação da Rodada</span>
+            <div className="flex justify-between items-end gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-brand-silver/50 tracking-widest">Ocupação da Rodada</span>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl font-black text-brand-gold Oswald leading-none">{registrations.length}</span>
-                  <span className="text-[10px] uppercase font-bold text-brand-silver/30 Oswald">Jogadores inscritos</span>
+                  <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-brand-silver/30 Oswald">Inscritos</span>
                 </div>
               </div>
-              <div className="text-right space-y-0.5">
-                <span className="text-[10px] uppercase font-bold text-brand-silver/50 tracking-widest">Capacidade</span>
-                <p className="text-xs font-bold text-brand-white Oswald leading-none">{mainLimit} Titulares + Reservas</p>
+              <div className="text-right space-y-0.5 shrink-0">
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-brand-silver/50 tracking-widest">Capacidade</span>
+                <p className="text-xs font-bold text-slate-900 dark:text-brand-white Oswald leading-none">{mainLimit} titulares</p>
               </div>
             </div>
             

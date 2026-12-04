@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { friendlyError } from "@/lib/error-messages";
 import { useAdminGroup } from "@/lib/admin-group-context";
 
-export function AddPlayerModal({ eventId, onAdded, mode = "event", fundId }: { eventId?: string, onAdded: () => void, mode?: "event" | "fund", fundId?: string }) {
+export function AddPlayerModal({ eventId, onAdded, mode = "event", fundId, triggerClassName }: { eventId?: string, onAdded: () => void, mode?: "event" | "fund", fundId?: string, triggerClassName?: string }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
@@ -100,7 +100,7 @@ export function AddPlayerModal({ eventId, onAdded, mode = "event", fundId }: { e
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="h-7 text-[10px] border-brand-gold/30 text-brand-gold px-2 font-bold uppercase">
+        <Button size="sm" variant="outline" className={triggerClassName ?? "h-7 text-[10px] border-brand-gold/30 text-brand-gold px-2 font-bold uppercase"}>
           + ADICIONAR JOGADOR
         </Button>
       </DialogTrigger>
